@@ -117,11 +117,11 @@ Enum.each(titles, &Ms2ex.Repo.insert(%Schema.CharacterTitle{character_id: char.i
 
 # recall scrolls — consumed automatically when summoning from the party
 # menu (20300053, RecallParty) or using the guild call (20300054,
-# RecallGuild); slots 1/2 sit right after the shared test bag's single
-# misc-tab item at slot 0
+# RecallGuild); slots 2/3 sit above the shared test bag's misc-tab items
+# (20302000 at slot 0, the gem bag at slot 1)
 recall_scrolls = [
-  {20_300_053, 1},
-  {20_300_054, 2}
+  {20_300_053, 2},
+  {20_300_054, 3}
 ]
 
 Enum.each(recall_scrolls, fn {item_id, slot} ->
