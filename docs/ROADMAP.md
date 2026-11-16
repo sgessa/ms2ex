@@ -29,7 +29,7 @@ started.
 - [Achievements & trophies](features/achievements.md) — [Partial]
 - [Trigger-script runtime](features/trigger-runtime.md) — [Partial]
 - [Character tutorial](features/character-tutorial.md) — [Partial]
-- [Guild system](features/guild-system.md) — [Partial]
+- [Guild system](features/guild-system.md) — [Partial] (recall works; buffs/arcade/events open)
 - [Housing & UGC cube system](features/housing-ugc-cubes.md) — [Open]
 - [User generated content](features/ugc.md) — [Partial]
 - [Music performances](features/music-performances.md) — [Partial]
@@ -42,7 +42,7 @@ started.
 - [Badge system](features/badge-system.md) — [Partial]
 - [Name-tag insignias](features/insignia.md) — [Partial]
 - [Party damage meter](features/party-dps-meter.md) — [Partial]
-- [Party](features/party.md) — [Partial] (recall works; single-user recall, guild/wedding recalls open)
+- [Party](features/party.md) — [Partial] (recall works; single-user recall and wedding recall open)
 
 ## P3 — Client parity & serialization
 

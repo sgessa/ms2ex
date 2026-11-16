@@ -98,6 +98,9 @@ defmodule Ms2ex.GameHandlers.UseItem do
   defp dispatch_item_use("RecallParty", session, character, item, _packet),
     do: recall_party(session, character, item)
 
+  defp dispatch_item_use("RecallGuild", session, character, item, _packet),
+    do: recall_guild(session, character, item)
+
   defp dispatch_item_use("AddAdditionalEffect", session, character, item, _packet),
     do: add_additional_effect(session, character, item)
 
@@ -333,11 +336,11 @@ defmodule Ms2ex.GameHandlers.UseItem do
   defp recall_party(session, character, item) do
     with {:ok, party_id} <- Helper.Party.party_id(character),
          {:ok, party} <- Managers.PartyServer.call(party_id, :lookup),
-         {:ok, targets} <- prompt_targets(party, character) do
+         {:ok, targets} <- Helper.Recall.prompt_targets(party.members, character) do
       consumed_item = Managers.Inventory.consume(item)
       push(session, Packets.InventoryItem.consume(consumed_item))
 
-      caster = Helper.Party.recall_caster(character)
+      caster = Helper.Recall.recall_caster(character)
 
       case Managers.PartyServer.call(
              party.id,
@@ -360,16 +363,34 @@ defmodule Ms2ex.GameHandlers.UseItem do
     session
   end
 
-  # Members already on the caster's field, dead, offline, or out of a field
-  # are not promptable.
-  defp prompt_targets(party, caster) do
-    targets = Helper.Party.recall_targets(party, caster)
+  defp recall_guild(session, character, item) do
+    with guild_id when is_integer(guild_id) and guild_id > 0 <- character.guild_id,
+         {:ok, guild} <- Managers.GuildServer.call(guild_id, :lookup),
+         {:ok, targets} <- Helper.Recall.prompt_targets(Map.values(guild.members), character) do
+      consumed_item = Managers.Inventory.consume(item)
+      push(session, Packets.InventoryItem.consume(consumed_item))
 
-    if targets == [] do
-      {:recall_drop, :no_promptable_members}
+      caster = Helper.Recall.recall_caster(character)
+
+      case Managers.GuildServer.call(
+             guild.id,
+             {:start_recall, caster, targets}
+           ) do
+        {:ok, _recall} ->
+          Logger.debug("guild recall request started by #{caster.name}")
+
+        {:error, reason} ->
+          Logger.debug("guild recall request rejected for #{caster.name}: #{inspect(reason)}")
+      end
     else
-      {:ok, targets}
+      {:recall_drop, reason} ->
+        Logger.debug("guild recall dropped: #{reason}")
+
+      _ ->
+        Logger.debug("guild recall dropped: lookup failed")
     end
+
+    session
   end
 
   defp premium_coupon_period(%Schema.Item{metadata: %{function_parameters: parameters}})

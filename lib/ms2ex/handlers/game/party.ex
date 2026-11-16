@@ -4,6 +4,7 @@ defmodule Ms2ex.GameHandlers.Party do
   alias Ms2ex.Managers
   alias Ms2ex.Context
   alias Ms2ex.Enums
+  alias Ms2ex.GameHandlers.Helper
   alias Ms2ex.Packets
   alias Ms2ex.Schema
   alias Ms2ex.Managers.PartyServer
@@ -158,10 +159,10 @@ defmodule Ms2ex.GameHandlers.Party do
          {:ok, party_id} <- party_id(character),
          {:ok, party} <- PartyServer.call(party_id, :lookup),
          :ok <- recall_not_pending(party),
-         {:ok, targets} <- recall_targets(party, character) do
+         {:ok, targets} <- Helper.Recall.prompt_targets(party.members, character) do
       Logger.debug("recall requested by #{character.name} (#{length(targets)} promptable)")
 
-      caster = recall_caster(character)
+      caster = Helper.Recall.recall_caster(character)
 
       case party_summon_item(character) do
         %Schema.Item{} = item ->

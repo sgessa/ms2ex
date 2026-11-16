@@ -61,8 +61,7 @@ deadlock.
 - The requester hears nothing when a member declines or the box times out;
   the client's requester-side notices (`RecallUser` send modes `0x8E`
   sub-modes 5/6/7) are not sent yet.
-- The bottom-centre `RecallScroll` bar family (send `0xBE` / recv `0x70`)
-  belongs to the cash recall items (guild/party/wedding call scrolls) and is
-  not implemented.
+- The wedding call scroll has no server flow (the guild call scroll shares
+  this `RecallUser` flow with `type` 1; see the guild system doc).
 - Maps can forbid recall; the server does not check a map property for this
   (the client disables its own button, but the server trusts the request).
