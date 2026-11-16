@@ -1,7 +1,10 @@
 defmodule Ms2ex.GameHandlers.UseItem do
+  require Logger
+
   alias Ms2ex.Managers
   alias Ms2ex.Enums
   alias Ms2ex.Context
+  alias Ms2ex.GameHandlers.Helper
   alias Ms2ex.GameHandlers.Helper.ItemBox
   alias Ms2ex.Packets
   alias Ms2ex.Schema
@@ -26,7 +29,9 @@ defmodule Ms2ex.GameHandlers.UseItem do
     end
   end
 
-  # Party Summon Scroll purchase
+  # A recall cast sends its item-use request without an item uid: the
+  # held party summon scroll is consumed automatically, so uid 0 resolves
+  # to whichever scroll the character holds.
   defp item_for_use(character, 0) do
     character
     |> Managers.Inventory.all()
@@ -92,6 +97,9 @@ defmodule Ms2ex.GameHandlers.UseItem do
 
   defp dispatch_item_use("RecallParty", session, character, item, _packet),
     do: recall_party(session, character, item)
+
+  defp dispatch_item_use("RecallGuild", session, character, item, _packet),
+    do: recall_guild(session, character, item)
 
   defp dispatch_item_use("AddAdditionalEffect", session, character, item, _packet),
     do: add_additional_effect(session, character, item)
@@ -326,33 +334,63 @@ defmodule Ms2ex.GameHandlers.UseItem do
   end
 
   defp recall_party(session, character, item) do
-    consumed_item = Managers.Inventory.consume(item)
-    push(session, Packets.InventoryItem.consume(consumed_item))
+    with {:ok, party_id} <- Helper.Party.party_id(character),
+         {:ok, party} <- Managers.PartyServer.call(party_id, :lookup),
+         {:ok, targets} <- Helper.Recall.prompt_targets(party.members, character) do
+      consumed_item = Managers.Inventory.consume(item)
+      push(session, Packets.InventoryItem.consume(consumed_item))
 
-    recall_online_members(character)
+      caster = Helper.Recall.recall_caster(character)
+
+      case Managers.PartyServer.call(
+             party.id,
+             {:start_recall, caster, targets}
+           ) do
+        {:ok, _recall} ->
+          Logger.debug("recall request started by #{caster.name}")
+
+        {:error, reason} ->
+          Logger.debug("recall request rejected for #{caster.name}: #{inspect(reason)}")
+      end
+    else
+      {:recall_drop, reason} ->
+        Logger.debug("scroll recall dropped: #{reason}")
+
+      _ ->
+        Logger.debug("scroll recall dropped: lookup failed")
+    end
 
     session
   end
 
-  defp recall_online_members(character) do
-    with {:ok, party} <- Managers.PartyServer.call(character.party_id, :lookup) do
-      Enum.each(party.members, &recall_member(&1, character))
-    end
-  end
+  defp recall_guild(session, character, item) do
+    with guild_id when is_integer(guild_id) and guild_id > 0 <- character.guild_id,
+         {:ok, guild} <- Managers.GuildServer.call(guild_id, :lookup),
+         {:ok, targets} <- Helper.Recall.prompt_targets(Map.values(guild.members), character) do
+      consumed_item = Managers.Inventory.consume(item)
+      push(session, Packets.InventoryItem.consume(consumed_item))
 
-  defp recall_member(member, character) do
-    with {:ok, live_member} <- Managers.Character.call(member.id, :lookup),
-         true <- live_member.id != character.id,
-         true <- Map.get(live_member, :online?, false),
-         false <- Map.get(live_member, :dead?, false),
-         true <- live_member.map_id != character.map_id do
-      Managers.Field.change_field(
-        live_member,
-        character.map_id,
-        character.position,
-        character.rotation
-      )
+      caster = Helper.Recall.recall_caster(character)
+
+      case Managers.GuildServer.call(
+             guild.id,
+             {:start_recall, caster, targets}
+           ) do
+        {:ok, _recall} ->
+          Logger.debug("guild recall request started by #{caster.name}")
+
+        {:error, reason} ->
+          Logger.debug("guild recall request rejected for #{caster.name}: #{inspect(reason)}")
+      end
+    else
+      {:recall_drop, reason} ->
+        Logger.debug("guild recall dropped: #{reason}")
+
+      _ ->
+        Logger.debug("guild recall dropped: lookup failed")
     end
+
+    session
   end
 
   defp premium_coupon_period(%Schema.Item{metadata: %{function_parameters: parameters}})
