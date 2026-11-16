@@ -114,17 +114,3 @@ titles = [
 ]
 
 Enum.each(titles, &Ms2ex.Repo.insert(%Schema.CharacterTitle{character_id: char.id, title_id: &1}))
-
-# recall scrolls — consumed automatically when summoning from the party
-# menu (20300053, RecallParty) or using the guild call (20300054,
-# RecallGuild); slots 2/3 sit above the shared test bag's misc-tab items
-# (20302000 at slot 0, the gem bag at slot 1)
-recall_scrolls = [
-  {20_300_053, 2},
-  {20_300_054, 3}
-]
-
-Enum.each(recall_scrolls, fn {item_id, slot} ->
-  item = Context.Items.init(item_id, %{amount: 99})
-  {:ok, _item} = Context.Inventory.insert_item(char.id, %{item | inventory_slot: slot})
-end)
