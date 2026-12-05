@@ -1,4 +1,10 @@
 defmodule Ms2ex.Packets.MeretMarket do
+  @moduledoc """
+  Meret Market packets: catalog pages (`load_items/3`, `featured_premium/3`),
+  the purchase acknowledgement (`purchase/5`) and the empty answers for the
+  player-design sections.
+  """
+
   @behaviour Ms2ex.Packets.Spec
 
   import Ms2ex.Packets.PacketWriter
@@ -65,6 +71,7 @@ defmodule Ms2ex.Packets.MeretMarket do
     _i9: :int
   ]
 
+  @doc "A page of catalog entries (with their quantity bundles), the total match count and the page it starts on."
   def load_items(entries, total, start_page) do
     packet =
       __MODULE__
@@ -81,8 +88,7 @@ defmodule Ms2ex.Packets.MeretMarket do
     end)
   end
 
-  # The page fills its slots in pairs; the unfilled slot of an odd list is
-  # flagged empty.
+  @doc "The featured page of a tab; its slots are filled in pairs, so an odd list ends with an empty slot."
   def featured_premium(section, tab_id, entries) do
     slots = length(entries) + rem(length(entries), 2)
 
@@ -100,6 +106,7 @@ defmodule Ms2ex.Packets.MeretMarket do
     if slots > length(entries), do: put_bool(packet, false), else: packet
   end
 
+  @doc "Acknowledges a purchase; `price` is the amount the client sent, echoed back."
   def purchase(total_quantity, item_index, price, premium_id, ugc_item_id) do
     __MODULE__
     |> build()
@@ -125,6 +132,7 @@ defmodule Ms2ex.Packets.MeretMarket do
     |> put_int()
   end
 
+  @doc "Empty answer to the personal design listings request."
   def empty_personal_listings do
     __MODULE__
     |> build()
@@ -133,6 +141,7 @@ defmodule Ms2ex.Packets.MeretMarket do
     |> put_int()
   end
 
+  @doc "Empty answer to the design sales request."
   def empty_sales do
     __MODULE__
     |> build()
@@ -140,6 +149,7 @@ defmodule Ms2ex.Packets.MeretMarket do
     |> put_int()
   end
 
+  @doc "Empty answer to the designers request."
   def empty_designers do
     __MODULE__
     |> build()
@@ -147,6 +157,7 @@ defmodule Ms2ex.Packets.MeretMarket do
     |> put_byte()
   end
 
+  @doc "Empty answer to the featured player-design page."
   def empty_featured_ugc do
     __MODULE__
     |> build()
@@ -154,6 +165,7 @@ defmodule Ms2ex.Packets.MeretMarket do
     |> put_int()
   end
 
+  @doc "Empty blueprint page."
   def empty_blueprints(items_per_page, start_page) do
     __MODULE__
     |> build()
