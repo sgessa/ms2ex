@@ -23,11 +23,25 @@ drops expired rows in one statement per owner scope; go-to-npc travel moves
 the character to the quest's destination map. Event-tagged quests never
 start on their own.
 
+## Dialogue walking
+
+The character's `npc_talk` holds the talk in progress: the choice menu
+(`mode: :menu`) or the script position on screen (`mode: :dialogue` with the
+script id, quest id (0 for npc scripts), state id and page index). On a
+Continue the picked distractor jumps to its first existing `goto` state
+(`goto_fail` when none exists), otherwise the talk advances to the next page
+of the state, and it closes after the last page. A picked index outside the
+distractor list closes the talk. Npc talk entry points are the `pick` states.
+
+Page buttons, first match wins: the content's explicit button, selectable
+distractor, next (any page but the last), select-menu talk, then the state
+type's closing button (quest band accept/progress/complete, else close).
+
 ## Still missing
 
-- multi-page dialogue walking within one script state (Continue index
-  tracking) and script functions (rewards/portal/cutscene side effects
-  inside dialogues)
+- script functions (rewards/portal/cutscene side effects inside dialogues),
+  per-goto script conditions (the first existing goto state is taken where
+  several candidates exist), and job-advance scripts
 - interact object lifecycle beyond the state machine: additional effects are
   invoked, drop boxes roll, `modify_code` shifts a buff's remaining
   duration; interact-driven mob spawns are not implemented

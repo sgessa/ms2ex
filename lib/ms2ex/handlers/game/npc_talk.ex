@@ -11,6 +11,7 @@ defmodule Ms2ex.GameHandlers.NpcTalk do
   """
 
   alias Ms2ex.Managers
+  alias Ms2ex.NpcDialogue
   alias Ms2ex.Packets
   alias Ms2ex.Storage
 
@@ -163,7 +164,8 @@ defmodule Ms2ex.GameHandlers.NpcTalk do
         )
 
       talk.quest_talk != nil ->
-        {_quest_id, state} = talk.quest_talk
+        {quest_id, state} = talk.quest_talk
+        start_dialogue(character.id, quest_id, quest_id, @type_quest, state)
         push(session, Packets.Game.Quest.talk(npc_object_id, talk.quests))
         push(session, Packets.NpcTalk.respond(npc_object_id, @type_quest, state))
 
@@ -174,18 +176,22 @@ defmodule Ms2ex.GameHandlers.NpcTalk do
         push(session, Packets.NpcTalk.respond(npc_object_id, @type_dialog, nil, talk.kind))
 
       true ->
-        respond_to_state(session, npc_object_id, talk)
+        respond_to_state(session, character.id, npc_object_id, talk)
     end
   end
 
   # a select page as the npc's only script: a vendor greeting closes straight
   # into the shop, others offer the selectable talk
-  defp respond_to_state(session, npc_object_id, talk) do
+  defp respond_to_state(session, character_id, npc_object_id, talk) do
     case talk.script_state || talk.select_state do
       nil ->
         push(session, Packets.NpcTalk.close())
 
       state ->
+        if talk.script_state != nil do
+          start_dialogue(character_id, talk.npc_id, 0, talk.talk_type, state)
+        end
+
         push(
           session,
           Packets.NpcTalk.respond(npc_object_id, talk.talk_type, state, talk.kind)
@@ -198,7 +204,7 @@ defmodule Ms2ex.GameHandlers.NpcTalk do
   defp open_choice_menu(session, character_id, npc_object_id, talk, select_state, talk_type) do
     Managers.Character.call(
       character_id,
-      {:set_npc_talk, %{npc_id: talk.npc_id, quests: talk.quests, shop?: talk.shop?}}
+      {:set_npc_talk, %{mode: :menu, npc_id: talk.npc_id, quests: talk.quests, shop?: talk.shop?}}
     )
 
     if band(talk_type, @type_quest) != 0 do
@@ -208,52 +214,104 @@ defmodule Ms2ex.GameHandlers.NpcTalk do
     push(session, Packets.NpcTalk.respond(npc_object_id, talk_type, select_state))
   end
 
-  # Continue: dialogue advanced ("Next"/pick). With a select menu open the
-  # pick routes to the picked quest's script or the npc's talk script.
-  # Single-page dialogues only for now; anything further ends the talk so
-  # the client never hangs.
-  # TODO track per-character script state to walk multi-page dialogues.
+  # Continue: the client answered the page on screen ("Next" or a picked
+  # distractor). With the choice menu open the pick routes to the picked
+  # quest's script or the npc's talk script; inside a script it walks to the
+  # next page / goto state, ending the talk when the script is exhausted.
   defp handle_continue(packet, session) do
     {pick, _packet} = get_int(packet)
 
     with {:ok, character} <- Managers.Character.lookup(session.character_id),
          talk when is_map(talk) <- Map.get(character, :npc_talk) do
-      Managers.Character.call(character.id, {:set_npc_talk, nil})
-      route_menu_pick(session, character, talk, pick)
+      route_continue(session, character, talk, pick)
     else
       _ -> push(session, Packets.NpcTalk.close())
     end
   end
 
+  defp route_continue(session, character, %{mode: :menu} = talk, pick) do
+    Managers.Character.call(character.id, {:set_npc_talk, nil})
+    route_menu_pick(session, character, talk, pick)
+  end
+
+  defp route_continue(session, character, %{mode: :dialogue} = talk, pick) do
+    script = Storage.Scripts.get_meta(talk.script_id)
+
+    case NpcDialogue.advance(script, talk, pick) do
+      {:ok, state, index} ->
+        Managers.Character.call(
+          character.id,
+          {:set_npc_talk, %{talk | state_id: state.id, index: index}}
+        )
+
+        push(session, Packets.NpcTalk.continue(talk.talk_type, talk.quest_id, state, index))
+
+      :close ->
+        Managers.Character.call(character.id, {:set_npc_talk, nil})
+        push(session, Packets.NpcTalk.close())
+    end
+  end
+
   # options are ordered quests first, then the vendor dialog, then plain talk
   defp route_menu_pick(session, character, talk, pick) do
+    if pick < 0 do
+      push(session, Packets.NpcTalk.close())
+    else
+      route_menu_pick_option(session, character, talk, pick)
+    end
+  end
+
+  defp route_menu_pick_option(session, character, talk, pick) do
     quests = talk.quests
 
     if pick < length(quests) do
       quest = Enum.fetch!(quests, pick)
 
       case first_quest_state(character, [quest.id]) do
-        nil ->
-          push(session, Packets.NpcTalk.close())
-
-        {quest_id, state} ->
-          push(session, Packets.NpcTalk.continue(@type_quest, quest_id, state))
+        nil -> push(session, Packets.NpcTalk.close())
+        {quest_id, state} -> continue_quest(session, character.id, quest_id, state)
       end
     else
       if talk[:shop?] and pick == length(quests) do
         # the dialog pick on a vendor ends the dialogue, revealing the shop
         push(session, Packets.NpcTalk.continue(@type_talk, 0, nil))
       else
-        push_talk_script(session, talk.npc_id)
+        push_talk_script(session, character.id, talk.npc_id)
       end
     end
   end
 
-  defp push_talk_script(session, npc_id) do
+  defp push_talk_script(session, character_id, npc_id) do
     case npc_script_state(npc_id) do
-      nil -> push(session, Packets.NpcTalk.close())
-      state -> push(session, Packets.NpcTalk.continue(@type_talk, 0, state))
+      nil ->
+        push(session, Packets.NpcTalk.close())
+
+      state ->
+        start_dialogue(character_id, npc_id, 0, @type_talk, state)
+        push(session, Packets.NpcTalk.continue(@type_talk, 0, state))
     end
+  end
+
+  defp continue_quest(session, character_id, quest_id, state) do
+    start_dialogue(character_id, quest_id, quest_id, @type_quest, state)
+    push(session, Packets.NpcTalk.continue(@type_quest, quest_id, state))
+  end
+
+  # remembers which page of which script state is on screen so the next
+  # Continue can walk from it
+  defp start_dialogue(character_id, script_id, quest_id, talk_type, state) do
+    Managers.Character.call(
+      character_id,
+      {:set_npc_talk,
+       %{
+         mode: :dialogue,
+         script_id: script_id,
+         quest_id: quest_id,
+         talk_type: talk_type,
+         state_id: state.id,
+         index: 0
+       }}
+    )
   end
 
   # Quest: a quest was picked from the npc quest list
@@ -263,8 +321,7 @@ defmodule Ms2ex.GameHandlers.NpcTalk do
 
     with {:ok, character} <- Managers.Character.lookup(session.character_id),
          {^quest_id, state} <- first_quest_state(character, [quest_id]) do
-      Managers.Character.call(session.character_id, {:set_npc_talk, nil})
-      push(session, Packets.NpcTalk.continue(@type_quest, quest_id, state))
+      continue_quest(session, session.character_id, quest_id, state)
     else
       _ -> push(session, Packets.NpcTalk.close())
     end
@@ -312,10 +369,14 @@ defmodule Ms2ex.GameHandlers.NpcTalk do
   end
 
   defp npc_script_state(npc_id) do
-    npc_id
-    |> Storage.Scripts.get_meta()
-    |> Storage.Scripts.states_of_type(:script)
-    |> List.first()
+    states =
+      npc_id
+      |> Storage.Scripts.get_meta()
+      |> Storage.Scripts.states_of_type(:script)
+
+    # pick states are the talk's entry points; the others are only reached
+    # through a distractor's goto
+    Enum.find(states, & &1.pick) || List.first(states)
   end
 
   defp band(a, b), do: Bitwise.band(a, b)

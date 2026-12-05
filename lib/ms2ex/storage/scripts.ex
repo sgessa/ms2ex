@@ -48,6 +48,14 @@ defmodule Ms2ex.Storage.Scripts do
     |> Enum.sort_by(& &1[:id])
   end
 
+  @doc "Looks up a script state by id (state keys are stringified ids)."
+  @spec state(map() | nil, integer()) :: map() | nil
+  def state(%{states: states}, id) when is_map(states) and is_integer(id) do
+    Map.get(states, Integer.to_string(id))
+  end
+
+  def state(_script, _id), do: nil
+
   @spec states(map() | nil) :: [map()]
   def states(script) do
     case script do
