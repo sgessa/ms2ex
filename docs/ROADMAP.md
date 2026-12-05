@@ -37,6 +37,7 @@ started.
 - [Item boxes & use-item functions](features/item-boxes.md) — [Partial]
 - [NPC shops (vendors)](features/shops.md) — [Partial]
 - [Bank storage](features/storage.md) — [Partial]
+- [Meret Market (premium shop)](features/meret-market.md) — [Partial]
 - [Item systems: gem sockets, pet items, gacha](features/item-systems.md) — [Open]
 - [Premium Club](features/premium-club.md) — [Partial]
 - [Badge system](features/badge-system.md) — [Partial]
