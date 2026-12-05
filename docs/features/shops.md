@@ -8,6 +8,10 @@ gaps).
 
 ## Metadata
 
+A metadata dump older than the vendor sets lacks the sources below: npcs carry
+no `basic.shop_id`, so no shop ever opens, and items carry no `limit.shop_sell`,
+so every sale is silently ignored. Re-ingest to fix it.
+
 Three ingested sources feed vendors (see `../ms2ex-file-ingest`):
 
 - `table:server.shop.xml` — one entry per shop id (`Storage.Tables.Shop`):
