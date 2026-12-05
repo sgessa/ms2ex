@@ -653,14 +653,14 @@ defmodule Ms2ex.Managers.Shop do
     end
   end
 
+  # default-interval shops keep their counters in memory only (never persisted)
   defp persist_stock(state, shop, shop_item) do
-    case shop_item_data(state, shop.id) |> Map.get(shop_item.id) do
-      %Schema.CharacterShopItemData{} = data ->
-        data = %{data | stock_purchased: shop_item.stock_purchased}
-        Context.Shops.save_shop_item_data(data)
-
-      _other ->
-        :ok
+    with true <- restock_type(shop.metadata) != @default_reset_type,
+         %Schema.CharacterShopItemData{} = data <-
+           shop_item_data(state, shop.id) |> Map.get(shop_item.id) do
+      Context.Shops.save_shop_item_data(%{data | stock_purchased: shop_item.stock_purchased})
+    else
+      _other -> :ok
     end
   end
 
