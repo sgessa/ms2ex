@@ -38,6 +38,7 @@ defmodule Ms2ex.Packets.Ops.Recv do
     0x31 => "INTERACT_OBJECT",
     0x37 => "REQUEST_CUBE",
     0x39 => "UGC",
+    0x3A => "MERET_MARKET",
     0x3B => "KEY_TABLE",
     0x3D => "LIFTABLE",
     0x3C => "REQUEST_CHANGE_CHANNEL",
