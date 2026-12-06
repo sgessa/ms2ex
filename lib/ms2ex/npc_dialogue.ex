@@ -44,8 +44,8 @@ defmodule Ms2ex.NpcDialogue do
         :close
 
       distractor ->
-        # TODO script conditions pick between several goto candidates; the
-        # first existing state is the default
+        # TODO filter the goto candidates through the script's `conditions`
+        # block; until it is read, the first existing state is taken
         case first_state(script, distractor.goto) || first_state(script, distractor.goto_fail) do
           nil -> next_page(state, index)
           target -> {:ok, target, 0}

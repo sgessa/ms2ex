@@ -31,7 +31,8 @@ script id, quest id (0 for npc scripts), state id and page index). On a
 Continue the picked distractor jumps to its first existing `goto` state
 (`goto_fail` when none exists), otherwise the talk advances to the next page
 of the state, and it closes after the last page. A picked index outside the
-distractor list closes the talk. Npc talk entry points are the `pick` states.
+distractor list closes the talk. Npc talk opens on one of the `pick` states
+at random.
 
 Page buttons, first match wins: the content's explicit button, selectable
 distractor, next (any page but the last), select-menu talk, then the state
@@ -39,9 +40,13 @@ type's closing button (quest band accept/progress/complete, else close).
 
 ## Still missing
 
-- script functions (rewards/portal/cutscene side effects inside dialogues),
-  per-goto script conditions (the first existing goto state is taken where
-  several candidates exist), and job-advance scripts
+- script functions (rewards/portal/cutscene side effects inside dialogues)
+  and job-advance scripts
+- script conditions: the `conditions` block of the script documents (quest
+  started/completed, job, level, meso, item and buff requirements per state)
+  is not read yet, so neither the `pick` entry candidates nor a distractor's
+  goto candidates are narrowed (entry picks among every `pick` state, goto
+  takes the first existing state)
 - interact object lifecycle beyond the state machine: additional effects are
   invoked, drop boxes roll, `modify_code` shifts a buff's remaining
   duration; interact-driven mob spawns are not implemented

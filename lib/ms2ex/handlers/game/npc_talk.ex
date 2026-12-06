@@ -374,9 +374,14 @@ defmodule Ms2ex.GameHandlers.NpcTalk do
       |> Storage.Scripts.get_meta()
       |> Storage.Scripts.states_of_type(:script)
 
-    # pick states are the talk's entry points; the others are only reached
-    # through a distractor's goto
-    Enum.find(states, & &1.pick) || List.first(states)
+    # pick states are the talk's entry points, one opens at random; the
+    # others are only reached through a distractor's goto
+    # TODO filter the pick candidates through the script's `conditions` block
+    # (quest, job, level, item, buff requirements) before the random choice
+    case Enum.filter(states, & &1.pick) do
+      [] -> List.first(states)
+      picks -> Enum.random(picks)
+    end
   end
 
   defp band(a, b), do: Bitwise.band(a, b)
