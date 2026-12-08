@@ -13,6 +13,7 @@ defmodule Ms2ex.GameHandlers.NpcTalk do
   alias Ms2ex.Managers
   alias Ms2ex.NpcDialogue
   alias Ms2ex.Packets
+  alias Ms2ex.ScriptConditions
   alias Ms2ex.Storage
 
   import Packets.PacketReader
@@ -94,7 +95,7 @@ defmodule Ms2ex.GameHandlers.NpcTalk do
       |> available_quests()
 
     quest_talk = first_quest_state(character, quests)
-    script_state = npc_script_state(npc_id)
+    script_state = npc_script_state(character, npc_id)
     select_state = npc_select_state(npc_id)
 
     # the choice menu only appears when the npc offers more than one thing
@@ -237,7 +238,7 @@ defmodule Ms2ex.GameHandlers.NpcTalk do
   defp route_continue(session, character, %{mode: :dialogue} = talk, pick) do
     script = Storage.Scripts.get_meta(talk.script_id)
 
-    case NpcDialogue.advance(script, talk, pick) do
+    case NpcDialogue.advance(script, talk, pick, eligible(script, character)) do
       {:ok, state, index} ->
         Managers.Character.call(
           character.id,
@@ -276,18 +277,18 @@ defmodule Ms2ex.GameHandlers.NpcTalk do
         # the dialog pick on a vendor ends the dialogue, revealing the shop
         push(session, Packets.NpcTalk.continue(@type_talk, 0, nil))
       else
-        push_talk_script(session, character.id, talk.npc_id)
+        push_talk_script(session, character, talk.npc_id)
       end
     end
   end
 
-  defp push_talk_script(session, character_id, npc_id) do
-    case npc_script_state(npc_id) do
+  defp push_talk_script(session, character, npc_id) do
+    case npc_script_state(character, npc_id) do
       nil ->
         push(session, Packets.NpcTalk.close())
 
       state ->
-        start_dialogue(character_id, npc_id, 0, @type_talk, state)
+        start_dialogue(character.id, npc_id, 0, @type_talk, state)
         push(session, Packets.NpcTalk.continue(@type_talk, 0, state))
     end
   end
@@ -368,21 +369,28 @@ defmodule Ms2ex.GameHandlers.NpcTalk do
     Storage.Scripts.quest_state(script, min_id, max_id)
   end
 
-  defp npc_script_state(npc_id) do
-    states =
-      npc_id
-      |> Storage.Scripts.get_meta()
-      |> Storage.Scripts.states_of_type(:script)
+  defp npc_script_state(character, npc_id) do
+    script = Storage.Scripts.get_meta(npc_id)
+    states = Storage.Scripts.states_of_type(script, :script)
 
-    # pick states are the talk's entry points, one opens at random; the
-    # others are only reached through a distractor's goto
-    # TODO filter the pick candidates through the script's `conditions` block
-    # (quest, job, level, item, buff requirements) before the random choice
+    # pick states are the talk's entry points: one of those the character is
+    # eligible for opens at random; the others are only reached through a
+    # distractor's goto
     case Enum.filter(states, & &1.pick) do
-      [] -> List.first(states)
-      picks -> Enum.random(picks)
+      [] ->
+        List.first(states)
+
+      picks ->
+        picks
+        |> Enum.filter(eligible(script, character))
+        |> Enum.take_random(1)
+        |> List.first()
     end
   end
+
+  # the states of a script the character's quests, job, level, items and
+  # other standing let it see
+  defp eligible(script, character), do: &ScriptConditions.met?(script, &1.id, character)
 
   defp band(a, b), do: Bitwise.band(a, b)
 
