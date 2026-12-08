@@ -245,6 +245,7 @@ defmodule Ms2ex.Managers.Field.Npc do
 
   def tick(state) do
     now = Ms2ex.sync_ticks()
+    state = advance_projectiles(state, now)
 
     {npcs, {live_dirty, corpse_dirty, hits}} =
       Enum.flat_map_reduce(state.npcs, {[], [], []}, fn {object_id, npc},
@@ -258,19 +259,47 @@ defmodule Ms2ex.Managers.Field.Npc do
     boss_target = state.players |> Map.values() |> List.first()
     live = Enum.reverse(live_dirty)
 
-    # mob skill hits land here: the release keyframe broadcasts the launch
-    # records (the client renders the seed from them) and applies the
-    # damage to the resolved victims in the same breath — dodging a swing
-    # means not standing in its volume when it resolves
+    # mob skill hits land here: the attack record (projectile launch)
+    # goes out at the release keyframe. Overlap shots home to their victim
+    # (the client chases the projectile) and their damage applies when the
+    # flight timer elapses; straight shots are fire-and-forget — the field
+    # simulates the flight and only lands a hit when the projectile's
+    # flight actually reaches the victim, so sidestepping or outrunning
+    # one dodges it. Melee swings and ground indicators stay instant.
     state =
       Enum.reduce(hits, state, fn hit, state ->
-        # the launch record goes out per magic-path segment: anchored shots
-        # carry their victim (the client's seed homes onto them), unanchored
-        # ones fly straight along the fired direction
-        anchor = if hit[:arrow_overlap] == true, do: hit.target_object_id, else: 0
-        state = broadcast_launch(state, hit, anchor)
+        cond do
+          # a whiffed shot: the projectile releases with no target — the
+          # client renders it flying along the cast's aim, nothing to apply
+          hit[:launch_only] ->
+            broadcast_launch(state, hit, 0)
 
-        apply_hit(state, hit)
+          hit.travel_ms > 0 and hit[:arrow_overlap] == true ->
+            state = broadcast_launch(state, hit, hit.target_object_id)
+            Process.send_after(self(), {:npc_projectile_impact, hit}, hit.travel_ms)
+            state
+
+          hit.travel_ms > 0 ->
+            state = broadcast_launch(state, hit, 0)
+
+            projectile = %{
+              hit: hit,
+              origin: hit.position,
+              direction: hit.direction,
+              velocity: hit.velocity,
+              max_distance: hit.flight,
+              traveled: 0.0,
+              victim_id: hit.character_id,
+              launched_at: now
+            }
+
+            key = {hit.caster_object_id, hit.attack_counter}
+            projectiles = Map.put(Map.get(state, :projectiles, %{}), key, projectile)
+            Map.put(state, :projectiles, projectiles)
+
+          true ->
+            apply_hit(state, hit)
+        end
       end)
 
     # mobs that arrived home this tick healed: announce the new health
@@ -948,6 +977,14 @@ defmodule Ms2ex.Managers.Field.Npc do
   # record's target id instead
   def launch_direction(world_direction), do: world_direction
 
+  @doc """
+  Applies an aimed (lookAtType 1) projectile's damage when its flight
+  time elapses: the client chases the shot onto its victim, so the damage
+  follows the timer. The shot lands while its victim is still on the
+  field, live-synced, and inside the firing attack's reach of the launch
+  point. (Fixed-line shots are simulated per tick instead — see
+  advance_projectiles/2.)
+  """
   def apply_projectile_impact(state, hit) do
     reach = hit.range + 60
     launch = hit.position
@@ -965,11 +1002,66 @@ defmodule Ms2ex.Managers.Field.Npc do
     state
   end
 
+  @projectile_radius 40
+  @max_flight_step_ms 200
+
   # straight-shot projectiles fly their fixed line: each tick advances the
   # shot along its launch direction and lands it only when the flight
   # reaches the victim's live position — sidestepping or outrunning one
   # dodges it. Shots that cover their max distance without colliding
   # despawn harmlessly
+  def advance_projectiles(state, now) do
+    projectiles = Map.get(state, :projectiles, %{})
+
+    {kept, impacts} =
+      Enum.flat_map_reduce(projectiles, [], fn {key, p}, impacts ->
+        dt = (now - p.launched_at) |> max(0) |> min(@max_flight_step_ms)
+        p = %{p | traveled: p.traveled + p.velocity * dt / 1000, launched_at: now}
+
+        position = projectile_position(p)
+        victim_position = get_in(state, [:player_positions, p.victim_id, :position])
+
+        cond do
+          not Map.has_key?(state.players, p.victim_id) ->
+            # the victim left the field mid-flight: despawn without landing
+            {[], impacts}
+
+          match?(%Types.Coord{}, victim_position) and
+              distance_sq(position, victim_position) <= @projectile_radius * @projectile_radius ->
+            # collision: the hit applies and the projectile despawns
+            {[], [{p.hit, position} | impacts]}
+
+          p.traveled >= p.max_distance ->
+            # the flight ran out: no direct hit, but an explosive round
+            # still detonates where it lands
+            {[], [{p.hit, position, :no_direct_hit} | impacts]}
+
+          true ->
+            {[{key, p}], impacts}
+        end
+      end)
+
+    state = Map.put(state, :projectiles, Map.new(kept))
+
+    Enum.each(impacts, fn
+      {hit, position} ->
+        apply_hit(state, hit, position)
+
+      {hit, position, :no_direct_hit} ->
+        schedule_hit_skills(state, hit, position)
+    end)
+
+    state
+  end
+
+  defp projectile_position(%{origin: origin, direction: direction, traveled: traveled}) do
+    %Types.Coord{
+      x: origin.x + direction.x * traveled,
+      y: origin.y + direction.y * traveled,
+      z: origin.z + direction.z * traveled
+    }
+  end
+
   defp distance_sq(%Types.Coord{} = a, %Types.Coord{} = b) do
     dx = a.x - b.x
     dy = a.y - b.y

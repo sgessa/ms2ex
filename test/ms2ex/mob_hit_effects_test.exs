@@ -332,8 +332,37 @@ defmodule Ms2ex.MobHitEffectsTest do
 
     state = Npc.tick(%{dodged | npcs: %{npc.object_id => npc}})
 
-    # no launch record, no damage: the swing whiffed silently
-    refute_receive {:push, <<0x3E::little-16, _::binary>>}, 50
+    # the launch record went out unanchored (target 0): the client renders
+    # the seed flying along the cast's aim past the dodger, no damage
+    assert_receive {:push, <<0x3E::little-16, _::binary>> = launch_bytes}, 200
+
+    import Ms2ex.Packets.PacketReader
+
+    {_opcode, launch_bytes} = get_short(launch_bytes)
+    {mode, launch_bytes} = get_byte(launch_bytes)
+    {cast_uid, launch_bytes} = get_long(launch_bytes)
+    {_caster_id, launch_bytes} = get_int(launch_bytes)
+    {skill_id, launch_bytes} = get_int(launch_bytes)
+    {_skill_level, launch_bytes} = get_short(launch_bytes)
+    {_motion_point, launch_bytes} = get_byte(launch_bytes)
+    {_attack_point, launch_bytes} = get_byte(launch_bytes)
+    {_position, launch_bytes} = get_short_coord(launch_bytes)
+    {_direction, launch_bytes} = get_coord(launch_bytes)
+    {_animate, launch_bytes} = get_bool(launch_bytes)
+    {_server_tick, launch_bytes} = get_int(launch_bytes)
+    {target_count, launch_bytes} = get_byte(launch_bytes)
+    {_prev_uid, launch_bytes} = get_long(launch_bytes)
+    {_uid, launch_bytes} = get_long(launch_bytes)
+    {target_id, _launch_bytes} = get_int(launch_bytes)
+
+    assert mode == 0
+    assert cast_uid != 0
+    assert skill_id == 4001
+    assert target_count == 1
+    assert target_id == 0
+
+    # no damage packet, no buffs: nothing hit anyone
+    refute_receive {:push, <<0x3E::little-16, 1::8, _::binary>>}, 50
     assert state.buffs == %{}
     assert Map.get(state, :projectiles, %{}) == %{}
   end
