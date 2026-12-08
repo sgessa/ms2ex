@@ -352,6 +352,7 @@ defmodule Ms2ex.MobHitEffectsTest do
     {_position, launch_bytes} = get_short_coord(launch_bytes)
     {_direction, launch_bytes} = get_coord(launch_bytes)
     {_animate, launch_bytes} = get_bool(launch_bytes)
+    {_server_tick, launch_bytes} = get_int(launch_bytes)
     {target_count, launch_bytes} = get_byte(launch_bytes)
     {_prev_uid, launch_bytes} = get_long(launch_bytes)
     {_uid, launch_bytes} = get_long(launch_bytes)

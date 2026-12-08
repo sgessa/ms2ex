@@ -47,6 +47,7 @@ defmodule Ms2ex.SkillDamageTargetTest do
     {dir_y, packet} = get_float(packet)
     {dir_z, packet} = get_float(packet)
     {always_true, packet} = get_bool(packet)
+    {server_tick, packet} = get_int(packet)
     {count, packet} = get_byte(packet)
 
     assert opcode == 0x3E
@@ -62,7 +63,7 @@ defmodule Ms2ex.SkillDamageTargetTest do
     assert_in_delta dir_y, -0.719, 0.001
     assert dir_z == 0.0
     assert always_true
-    # the client reads no server tick here: this byte is the record count
+    assert server_tick == 21_373
     assert count == 2
 
     {lead_prev, packet} = get_long(packet)
