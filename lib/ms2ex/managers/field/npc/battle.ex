@@ -635,7 +635,7 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
     Enum.map(victims, fn victim ->
       target_position = victim.position
 
-      {travel_ms, flight, velocity, look_at_type} =
+      {travel_ms, flight, velocity, _look_at_type} =
         projectile_flight(cast.magic_path_id, npc.position, target_position)
 
       %{
@@ -652,7 +652,7 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
         attack: get_in(npc.npc.metadata, [:stat, :stats, :physical_atk]) || 0,
         rate: cast.rate,
         magic_path_id: cast.magic_path_id,
-        look_at_type: look_at_type,
+        arrow_overlap: attack_arrow_overlap(firing_attack),
         cast_uid: cast.cast_uid,
         motion_point: motion_point,
         attack_point: attack_point,
@@ -1151,6 +1151,12 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
       splash = entry[:splash] || %{}
       %{skill_id: entry[:id], level: entry[:level] || 1, delay_ms: splash[:delay] || 0}
     end)
+  end
+
+  # anchored (homing) launches: the reference only anchors the projectile
+  # to its victim when the attack's arrow overlaps
+  defp attack_arrow_overlap(attack) do
+    get_in(attack || %{}, [:arrow, :overlap]) == true
   end
 
   defp attack_magic_path_id(attack) do

@@ -1,17 +1,12 @@
 defmodule Ms2ex.MobHitEffectsTest do
-  # not async: the tick-level tests pin deterministic clocks through global
-  # Mimic stubs, and the buff registry registers globally named agents
-  use Ms2ex.DataCase, async: false
+  # joins the async pool like the rest of the suite: the earlier full-run
+  # failures were missing range shapes in the fixtures, not stub races
+  use Ms2ex.DataCase, async: true
 
   alias Ms2ex.Managers
   alias Ms2ex.Managers.Field.Npc
   alias Ms2ex.Managers.Field.Npc.Battle
   alias Ms2ex.Types
-
-  setup do
-    stub_metadata(%{})
-    :ok
-  end
 
   test "a swing resolves every player inside its volume" do
     {map_id, _xblock} = unique_map()

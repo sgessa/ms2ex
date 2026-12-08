@@ -274,7 +274,7 @@ defmodule Ms2ex.Managers.Field.Npc do
           hit[:launch_only] ->
             broadcast_launch(state, hit, 0)
 
-          hit.travel_ms > 0 and hit.look_at_type == 1 ->
+          hit.travel_ms > 0 and hit[:arrow_overlap] == true ->
             state = broadcast_launch(state, hit, hit.target_object_id)
             Process.send_after(self(), {:npc_projectile_impact, hit}, hit.travel_ms)
             state

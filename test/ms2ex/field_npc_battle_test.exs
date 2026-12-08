@@ -979,7 +979,7 @@ defmodule Ms2ex.FieldNpcBattleTest do
 
     {_npc, hits} = Battle.tick(npc, state, 1_050)
 
-    assert [%{magic_path_id: 5065, look_at_type: 1, server_tick: 1_050, motion_point: 1}] = hits
+    assert [%{magic_path_id: 5065, server_tick: 1_050, motion_point: 1}] = hits
   end
 
   test "a swing lands with its striking motion, not the damageless windup" do
