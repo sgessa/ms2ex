@@ -296,8 +296,7 @@ defmodule Ms2ex.MobHitEffectsTest do
     npc = Battle.aggro(npc, %Ms2ex.Schema.Character{id: 1, object_id: 900}, 0)
 
     # the mob faces the target at cast start, so the player begins inside
-    # the volume — then strafes behind the mob during the windup, the way a
-    # dodging player escapes the swing
+    # the volume — then escapes the swing's reach during the windup
     topic = "whiff-launch-test"
 
     state =
@@ -320,14 +319,14 @@ defmodule Ms2ex.MobHitEffectsTest do
 
     Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_400 end)
 
-    # the player strafes behind the mob during the windup: at resolve time
-    # the volume (which aims where the mob faced at cast start) no longer
-    # covers them — the swing whiffs with no victims to hit
+    # the player escapes the swing's reach during the windup: the volume
+    # follows the caster's turn toward its target, so only leaving the
+    # lane's distance breaks the swing — it whiffs with no victims to hit
     dodged =
       put_in(
         state,
         [:player_positions, 1, :position],
-        %Types.Coord{x: 0, y: 200, z: 0.0}
+        %Types.Coord{x: 0, y: 500, z: 0.0}
       )
 
     state = Npc.tick(%{dodged | npcs: %{npc.object_id => npc}})
@@ -367,7 +366,7 @@ defmodule Ms2ex.MobHitEffectsTest do
     assert Map.get(state, :projectiles, %{}) == %{}
   end
 
-  test "a straight seed renders anchored to its victim and lands when it arrives" do
+  test "an aimed seed renders anchored to its victim and lands when the flight elapses" do
     {map_id, _xblock} = unique_map()
 
     stub_metadata(%{
@@ -463,20 +462,17 @@ defmodule Ms2ex.MobHitEffectsTest do
     assert target_count == 1
     assert target_id == 900
 
-    # the flight elapses over the next ticks and the seed reaches the
-    # standing victim: the damage lands
-    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_600 end)
-    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_600 end)
-    state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
-
-    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_800 end)
-    state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
+    # the flight timer elapses: the field's impact handler lands the hit
+    # on the victim it finds still on the field and within reach
+    assert_receive {:npc_projectile_impact, hit}, 600
+    state = Npc.apply_projectile_impact(state, hit)
 
     assert_receive :seed_landed, 200
     assert_receive {:push, <<0x3E::little-16, 1::8, _::binary>>}, 200
+    assert Map.get(state, :projectiles, %{}) == %{}
   end
 
-  test "a straight seed misses a victim who steps off its line mid-flight" do
+  test "a fixed-line seed misses a victim who steps off its line mid-flight" do
     {map_id, _xblock} = unique_map()
 
     stub_metadata(%{
@@ -487,7 +483,7 @@ defmodule Ms2ex.MobHitEffectsTest do
             motions: [
               %{
                 motion_property: %{sequence_name: "Attack_01_A", sequence_speed: 1.0},
-                attacks: [seed_attack()]
+                attacks: [seed_attack(95_009)]
               }
             ]
           }
@@ -497,7 +493,7 @@ defmodule Ms2ex.MobHitEffectsTest do
       "table:magicpath.xml" => %{
         table: %{
           entries: %{
-            "95008" => [%{velocity: 500.0, distance: 300.0, look_at_type: 1}]
+            "95009" => [%{velocity: 500.0, distance: 300.0, look_at_type: 0}]
           }
         }
       }
@@ -545,14 +541,14 @@ defmodule Ms2ex.MobHitEffectsTest do
       )
 
     Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_600 end)
-    state = Npc.tick(%{dodged | npcs: %{npc.object_id => npc}})
+    state = Npc.tick(dodged)
 
     Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_800 end)
-    state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
+    state = Npc.tick(state)
 
     # the seed runs out past the dodger and despawns harmlessly
     Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_000_600 end)
-    state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
+    state = Npc.tick(state)
 
     refute_receive :seed_landed, 50
     refute_receive {:push, <<0x3E::little-16, 1::8, _::binary>>}, 50
@@ -742,8 +738,8 @@ defmodule Ms2ex.MobHitEffectsTest do
     {991_000_000 + suffix, "test_chase_#{suffix}"}
   end
 
-  # a straight-shot seed: a lane volume that releases a magic-path projectile
-  defp seed_attack do
+  # a shot's fixture: a lane volume that releases a magic-path projectile
+  defp seed_attack(magic_path_id \\ 95_008) do
     wide_slam_attack(
       target_count: 1,
       range: %{
@@ -757,7 +753,7 @@ defmodule Ms2ex.MobHitEffectsTest do
         range_offset_y: 0,
         range_offset_z: 0
       },
-      magic_path_id: 95_008
+      magic_path_id: magic_path_id
     )
   end
 

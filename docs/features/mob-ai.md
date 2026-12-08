@@ -110,12 +110,15 @@ hit lands at that attack's animation keyframe
 times, 40% of the motion's playback as the stand-in) and the swing
 resolves against the attack's hit volume: every player standing inside
 it takes the hit, up to the attack's target count — boxes and frustums
-project along the mob's pinned facing, cylinders reach in every
+project along the aim the caster holds at the release (its turn toward
+the target's live position — the same aim the cast gate tested, so a
+target that moves through the windup stays inside the lane it entered),
+cylinders reach in every
 direction. A swing only starts when the aggro target stands inside the
 volume as the cast will orient it (facing them); an empty volume at the
-keyframe — the target strafed out during the windup — whiffs silently:
-no launch record, no damage (the client cannot render target-less
-seeds). The
+keyframe — the target escaped the swing's reach during the windup —
+whiffs silently: no victim, no damage, and the target-less release
+record draws no seed (the client has no aim source for it). The
 swing owns the mob until its playback ends: the next swing starts only
 after both the playback and the 750ms cooldown floor elapse, and the
 firing motion's animation is held through the resolve until the playback
@@ -178,14 +181,17 @@ resolves:
 - lookAtType 1 (aimed shots, ~17% of segments) fly at — and chase — the
   actor named in the record's target id: the record carries the victim,
   and the damage applies when the flight time (segment velocity over the
-  launch distance) elapses — whiffed only if the victim left the field
+  launch distance) elapses — the field lands the impact when it arrives,
+  whiffed only if the victim left the field
   or the attack's reach. Without the victim id these paths have no aim
   source at all and fly a fixed off-target line.
 - lookAtType 0/2 (fixed-line shots, the majority) are fire-and-forget:
   the record's target id stays zero and the field simulates the flight
   per tick along the fixed launch line. The damage lands only when the
   flight actually reaches the victim's live position (impact radius
-  150), so sidestepping the line dodges the shot; a flight that covers
+  40, tested against the whole movement step so fast shots cannot tunnel
+  through a body between ticks), so sidestepping the line dodges the
+  shot; a flight that covers
   its max distance without colliding despawns harmlessly — but still
   detonates its on-hit effects where it lands.
 

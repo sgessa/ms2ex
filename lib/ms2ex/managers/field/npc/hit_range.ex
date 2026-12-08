@@ -18,8 +18,8 @@ defmodule Ms2ex.Managers.Field.Npc.HitRange do
     inside?(origin, rotation, range, position)
   end
 
-  @spec resolve_victims(Types.FieldNpc.t(), map(), map() | nil) :: [map()]
-  def resolve_victims(npc, field_state, attack) do
+  @spec resolve_victims(Types.FieldNpc.t(), map(), map() | nil, Types.Coord.t() | nil) :: [map()]
+  def resolve_victims(npc, field_state, attack, aim \\ nil) do
     range = get_in(attack || %{}, [:range]) || %{}
     limit = target_limit(attack)
 
@@ -40,7 +40,7 @@ defmodule Ms2ex.Managers.Field.Npc.HitRange do
           []
       end
     end)
-    |> Enum.filter(&inside?(npc.position, npc.rotation, range, &1.position))
+    |> Enum.filter(&inside?(npc.position, aim || npc.rotation, range, &1.position))
     |> Enum.take(limit)
   end
 
@@ -51,8 +51,9 @@ defmodule Ms2ex.Managers.Field.Npc.HitRange do
     end
   end
 
-  # the mob's facing is held through the swing, so the volume orientation
-  # comes from the cast's pinned rotation
+  # the volume orientation comes from the aim the swing resolves with: the
+  # caster's turn toward its target (a held facing only when the swing
+  # resolves with no aim to follow)
   defp inside?(origin, rotation, range, position) do
     case range[:type] do
       1 -> in_quad?(origin, rotation, range, position, equal_widths: true)

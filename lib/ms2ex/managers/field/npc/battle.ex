@@ -574,7 +574,7 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
   # resolves the swing: the hit lands when the windup is over; hold position
   # facing the target through the windup, then resolve the firing attack's
   # hit volume and hand every player caught inside it to the field
-  defp cast_tick(npc, battle, field_state, _target_position, now) do
+  defp cast_tick(npc, battle, field_state, target_position, now) do
     {npc, battle} = announce_cast_motions(npc, battle, field_state, now)
     cast = battle.cast
 
@@ -604,7 +604,11 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
       # TODO: a motion can carry several attack points (multi-hit flails
       # hit once per point, each with its own rate); this resolves only
       # the first — fire one hit per attack point at its own keyframe
-      victims = HitRange.resolve_victims(npc, field_state, firing_attack)
+      # the swing's volume follows the caster's aim at the target's live
+      # position — the same aim the cast gate tested, so a target that
+      # moves through the windup stays inside the lane it entered
+      aim = face_toward(npc.position, target_position, npc.rotation)
+      victims = HitRange.resolve_victims(npc, field_state, firing_attack, aim)
 
       hits =
         swing_hits(
@@ -670,7 +674,7 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
     Enum.map(victims, fn victim ->
       target_position = victim.position
 
-      {travel_ms, flight, velocity, _look_at_type} =
+      {travel_ms, flight, velocity, look_at_type} =
         projectile_flight(cast.magic_path_id, npc.position, target_position)
 
       %{
@@ -687,6 +691,7 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
         attack: get_in(npc.npc.metadata, [:stat, :stats, :physical_atk]) || 0,
         rate: cast.rate,
         magic_path_id: cast.magic_path_id,
+        look_at_type: look_at_type,
         arrow_overlap: attack_arrow_overlap(firing_attack),
         cast_uid: cast.cast_uid,
         motion_point: motion_point,

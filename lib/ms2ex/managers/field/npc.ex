@@ -266,48 +266,7 @@ defmodule Ms2ex.Managers.Field.Npc do
     # simulates the flight and only lands a hit when the projectile's
     # flight actually reaches the victim, so sidestepping or outrunning
     # one dodges it. Melee swings and ground indicators stay instant.
-    state =
-      Enum.reduce(hits, state, fn hit, state ->
-        cond do
-          # a whiffed shot: the projectile releases with no target — the
-          # client renders it flying along the cast's aim, nothing to apply
-          hit[:launch_only] ->
-            broadcast_launch(state, hit, 0)
-
-          hit.travel_ms > 0 and hit[:arrow_overlap] == true ->
-            state = broadcast_launch(state, hit, hit.target_object_id)
-            Process.send_after(self(), {:npc_projectile_impact, hit}, hit.travel_ms)
-            state
-
-          hit.travel_ms > 0 ->
-            # the record carries its victim so the client renders the seed
-            # (a target-less record renders nothing on this client); the
-            # flight itself stays a server-side straight line, and the
-            # damage only lands if that flight reaches them — sidestepping
-            # dodges the seed
-            state = broadcast_launch(state, hit, hit.target_object_id)
-
-            projectile = %{
-              hit: hit,
-              origin: hit.position,
-              direction: hit.direction,
-              velocity: hit.velocity,
-              max_distance: hit.flight,
-              traveled: 0.0,
-              victim_id: hit.character_id,
-              launched_at: now
-            }
-
-            # the cast uid identifies the swing: a repeat cast must not
-            # clobber a seed that is still in flight
-            key = {hit.caster_object_id, hit.cast_uid}
-            projectiles = Map.put(Map.get(state, :projectiles, %{}), key, projectile)
-            Map.put(state, :projectiles, projectiles)
-
-          true ->
-            apply_hit(state, hit)
-        end
-      end)
+    state = apply_swing_hits(hits, state, now)
 
     # mobs that arrived home this tick healed: announce the new health
     # before their idle control lands
@@ -333,6 +292,50 @@ defmodule Ms2ex.Managers.Field.Npc do
 
     %{state | npcs: npcs}
     |> tick_mob_spawns()
+  end
+
+  # applies one swing's hits: melee swings land instantly, while projectile
+  # hits release a launch record and land by their flight mode — aimed
+  # shots (the path steers them onto their victim) carry the victim in the
+  # record and land when the flight timer elapses; fixed-line shots release
+  # with no target and the field simulates the same line, so sidestepping
+  # or outrunning one dodges it. A whiffed shot releases its record with no
+  # target and nothing to apply.
+  defp apply_swing_hits(hits, state, now) do
+    Enum.reduce(hits, state, fn hit, state ->
+      cond do
+        hit[:launch_only] ->
+          broadcast_launch(state, hit, 0)
+
+        hit.travel_ms > 0 and hit.look_at_type == 1 ->
+          state = broadcast_launch(state, hit, hit.target_object_id)
+          Process.send_after(self(), {:npc_projectile_impact, hit}, hit.travel_ms)
+          state
+
+        hit.travel_ms > 0 ->
+          state = broadcast_launch(state, hit, 0)
+
+          projectile = %{
+            hit: hit,
+            origin: hit.position,
+            direction: hit.direction,
+            velocity: hit.velocity,
+            max_distance: hit.flight,
+            traveled: 0.0,
+            victim_id: hit.character_id,
+            launched_at: now
+          }
+
+          # the cast uid identifies the swing: a repeat cast must not
+          # clobber a seed that is still in flight
+          key = {hit.caster_object_id, hit.cast_uid}
+          projectiles = Map.put(Map.get(state, :projectiles, %{}), key, projectile)
+          Map.put(state, :projectiles, projectiles)
+
+        true ->
+          apply_hit(state, hit)
+      end
+    end)
   end
 
   # Runs due spawn cycles for mob spawn points: every cycle fills the
