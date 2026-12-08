@@ -1,7 +1,8 @@
 defmodule Ms2ex.MobHitEffectsTest do
-  # joins the async pool like the rest of the suite: the earlier full-run
-  # failures were missing range shapes in the fixtures, not stub races
-  use Ms2ex.DataCase, async: true
+  # these tests drive global Mimic stubs (sync_ticks, Character.call) and a
+  # shared fixture object id, so they must not run concurrently: parallel
+  # tests stomp each other's stub values and tick each other's mobs
+  use Ms2ex.DataCase, async: false
 
   alias Ms2ex.Managers
   alias Ms2ex.Managers.Field.Npc
@@ -321,8 +322,7 @@ defmodule Ms2ex.MobHitEffectsTest do
 
     # the player strafes behind the mob during the windup: at resolve time
     # the volume (which aims where the mob faced at cast start) no longer
-    # covers them, and a whiffed swing releases nothing — the client cannot
-    # render target-less seeds
+    # covers them — the swing whiffs with no victims to hit
     dodged =
       put_in(
         state,
@@ -365,6 +365,260 @@ defmodule Ms2ex.MobHitEffectsTest do
     refute_receive {:push, <<0x3E::little-16, 1::8, _::binary>>}, 50
     assert state.buffs == %{}
     assert Map.get(state, :projectiles, %{}) == %{}
+  end
+
+  test "a straight seed renders anchored to its victim and lands when it arrives" do
+    {map_id, _xblock} = unique_map()
+
+    stub_metadata(%{
+      "skill:4001" => %{
+        levels: %{
+          "1" => %{
+            cooldown_time: 0.0,
+            motions: [
+              %{
+                motion_property: %{sequence_name: "Attack_01_A", sequence_speed: 1.0},
+                attacks: [seed_attack()]
+              }
+            ]
+          }
+        }
+      },
+      "animation:testmob" => testmob_animation(),
+      "table:magicpath.xml" => %{
+        table: %{
+          entries: %{
+            "95008" => [%{velocity: 500.0, distance: 300.0, look_at_type: 1}]
+          }
+        }
+      }
+    })
+
+    metadata =
+      mob_metadata(
+        skill: [%{id: 4001, level: 1}],
+        stat: %{stats: %{health: 1000, physical_atk: 500}}
+      )
+
+    npc = mob_with_metadata(metadata, map_id: map_id)
+    npc = Battle.aggro(npc, %Ms2ex.Schema.Character{id: 1, object_id: 900}, 0)
+
+    topic = "seed-flight-test"
+
+    state =
+      field_with_players_at([{150, 0}])
+      |> Map.put(:topic, topic)
+      |> Map.put(:npcs, %{npc.object_id => npc})
+      |> Map.put(:buffs, %{})
+      |> Map.put(:local_id_counter, 0)
+
+    :ok = Phoenix.PubSub.subscribe(Ms2ex.PubSub, topic)
+
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_000 end)
+
+    Mimic.stub(Ms2ex.Managers.Character, :call, fn
+      1, {:mob_hit, _hit} ->
+        send(self(), :seed_landed)
+        {:ok, %{dmg: 500}}
+
+      1, :lookup ->
+        {:ok, %Ms2ex.Schema.Character{id: 1, object_id: 900}}
+
+      _id, {:compute_buff_status, _status} ->
+        %{}
+
+      id, msg ->
+        raise("unexpected character call: #{inspect(id)} #{inspect(msg)}")
+    end)
+
+    state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
+    npc = Map.fetch!(state.npcs, npc.object_id)
+
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_400 end)
+    state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
+    npc = Map.fetch!(state.npcs, npc.object_id)
+
+    # the launch record carries its victim so the client renders the seed
+    assert_receive {:push, <<0x3E::little-16, _::binary>> = launch_bytes}, 200
+
+    import Ms2ex.Packets.PacketReader
+
+    {_opcode, launch_bytes} = get_short(launch_bytes)
+    {_mode, launch_bytes} = get_byte(launch_bytes)
+    {_cast_uid, launch_bytes} = get_long(launch_bytes)
+    {_caster_id, launch_bytes} = get_int(launch_bytes)
+    {_skill_id, launch_bytes} = get_int(launch_bytes)
+    {_skill_level, launch_bytes} = get_short(launch_bytes)
+    {_motion_point, launch_bytes} = get_byte(launch_bytes)
+    {_attack_point, launch_bytes} = get_byte(launch_bytes)
+    {_position, launch_bytes} = get_short_coord(launch_bytes)
+    {_direction, launch_bytes} = get_coord(launch_bytes)
+    {_animate, launch_bytes} = get_bool(launch_bytes)
+    {_server_tick, launch_bytes} = get_int(launch_bytes)
+    {target_count, launch_bytes} = get_byte(launch_bytes)
+    {_prev_uid, launch_bytes} = get_long(launch_bytes)
+    {_uid, launch_bytes} = get_long(launch_bytes)
+    {target_id, _launch_bytes} = get_int(launch_bytes)
+
+    assert target_count == 1
+    assert target_id == 900
+
+    # the flight elapses over the next ticks and the seed reaches the
+    # standing victim: the damage lands
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_600 end)
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_600 end)
+    state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
+
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_800 end)
+    state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
+
+    assert_receive :seed_landed, 200
+    assert_receive {:push, <<0x3E::little-16, 1::8, _::binary>>}, 200
+  end
+
+  test "a straight seed misses a victim who steps off its line mid-flight" do
+    {map_id, _xblock} = unique_map()
+
+    stub_metadata(%{
+      "skill:4001" => %{
+        levels: %{
+          "1" => %{
+            cooldown_time: 0.0,
+            motions: [
+              %{
+                motion_property: %{sequence_name: "Attack_01_A", sequence_speed: 1.0},
+                attacks: [seed_attack()]
+              }
+            ]
+          }
+        }
+      },
+      "animation:testmob" => testmob_animation(),
+      "table:magicpath.xml" => %{
+        table: %{
+          entries: %{
+            "95008" => [%{velocity: 500.0, distance: 300.0, look_at_type: 1}]
+          }
+        }
+      }
+    })
+
+    metadata =
+      mob_metadata(
+        skill: [%{id: 4001, level: 1}],
+        stat: %{stats: %{health: 1000, physical_atk: 500}}
+      )
+
+    npc = mob_with_metadata(metadata, map_id: map_id)
+    npc = Battle.aggro(npc, %Ms2ex.Schema.Character{id: 1, object_id: 900}, 0)
+
+    topic = "seed-dodge-test"
+
+    state =
+      field_with_players_at([{150, 0}])
+      |> Map.put(:topic, topic)
+      |> Map.put(:npcs, %{npc.object_id => npc})
+      |> Map.put(:buffs, %{})
+      |> Map.put(:local_id_counter, 0)
+
+    :ok = Phoenix.PubSub.subscribe(Ms2ex.PubSub, topic)
+
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_000 end)
+
+    Mimic.stub(Ms2ex.Managers.Character, :call, fn
+      id, msg -> raise("unexpected character call: #{inspect(id)} #{inspect(msg)}")
+    end)
+
+    state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
+    npc = Map.fetch!(state.npcs, npc.object_id)
+
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_400 end)
+    state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
+
+    # the victim steps off the seed's line before it arrives: the flight
+    # runs out past them and nothing lands
+    dodged =
+      put_in(
+        state,
+        [:player_positions, 1, :position],
+        %Types.Coord{x: 150, y: 200, z: 0.0}
+      )
+
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_600 end)
+    state = Npc.tick(%{dodged | npcs: %{npc.object_id => npc}})
+
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_800 end)
+    state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
+
+    # the seed runs out past the dodger and despawns harmlessly
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_000_600 end)
+    state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
+
+    refute_receive :seed_landed, 50
+    refute_receive {:push, <<0x3E::little-16, 1::8, _::binary>>}, 50
+    assert Map.get(state, :projectiles, %{}) == %{}
+  end
+
+  test "an overlap shot's impact lands when the field handles its flight message" do
+    {map_id, _xblock} = unique_map()
+
+    stub_metadata(%{"animation:testmob" => testmob_animation()})
+
+    npc = mob_with_metadata(mob_metadata(), map_id: map_id)
+
+    topic = "seed-impact-test"
+
+    state =
+      field_with_players_at([{150, 0}])
+      |> Map.put(:topic, topic)
+      |> Map.put(:npcs, %{npc.object_id => npc})
+      |> Map.put(:buffs, %{})
+      |> Map.put(:local_id_counter, 0)
+
+    Mimic.stub(Ms2ex.Managers.Character, :call, fn
+      1, {:mob_hit, _hit} ->
+        send(self(), :impact_landed)
+        {:ok, %{dmg: 500}}
+
+      id, msg ->
+        raise("unexpected character call: #{inspect(id)} #{inspect(msg)}")
+    end)
+
+    hit = %{
+      character_id: 1,
+      caster_object_id: npc.object_id,
+      target_object_id: 900,
+      skill_id: 4001,
+      skill_level: 1,
+      position: npc.position,
+      range: 300.0,
+      direction: %Types.Coord{x: 1.0, y: 0.0, z: 0.0},
+      attack: 500,
+      rate: 1.0,
+      magic_path_id: 95_008,
+      arrow_overlap: true,
+      cast_uid: 12_345,
+      motion_point: 0,
+      attack_point: 0,
+      hit_skills: [],
+      hit_effects: [],
+      hit_effects_on_damage: [],
+      travel_ms: 300,
+      flight: 150.0,
+      velocity: 500.0,
+      server_tick: 1_000_400,
+      attack_counter: 1
+    }
+
+    # the flight timer elapsed with the victim still on the field: lands
+    state = Npc.apply_projectile_impact(state, hit)
+    assert_receive :impact_landed, 200
+
+    # the victim left the field mid-flight: the impact is a no-op
+    empty = %{state | players: %{}}
+    assert Npc.apply_projectile_impact(empty, hit) == empty
+
+    refute_receive :impact_landed, 50
   end
 
   test "an on-hit entry whose condition wants a missing buff does not attach" do
@@ -486,6 +740,25 @@ defmodule Ms2ex.MobHitEffectsTest do
   defp unique_map do
     suffix = System.unique_integer([:positive])
     {991_000_000 + suffix, "test_chase_#{suffix}"}
+  end
+
+  # a straight-shot seed: a lane volume that releases a magic-path projectile
+  defp seed_attack do
+    wide_slam_attack(
+      target_count: 1,
+      range: %{
+        type: 1,
+        distance: 300.0,
+        width: 200.0,
+        end_width: 200.0,
+        height: 650.0,
+        rotate_z_degree: 0,
+        range_offset_x: 0,
+        range_offset_y: 0,
+        range_offset_z: 0
+      },
+      magic_path_id: 95_008
+    )
   end
 
   defp wide_slam_attack(opts) do

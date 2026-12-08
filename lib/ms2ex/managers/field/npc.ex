@@ -280,7 +280,12 @@ defmodule Ms2ex.Managers.Field.Npc do
             state
 
           hit.travel_ms > 0 ->
-            state = broadcast_launch(state, hit, 0)
+            # the record carries its victim so the client renders the seed
+            # (a target-less record renders nothing on this client); the
+            # flight itself stays a server-side straight line, and the
+            # damage only lands if that flight reaches them — sidestepping
+            # dodges the seed
+            state = broadcast_launch(state, hit, hit.target_object_id)
 
             projectile = %{
               hit: hit,
@@ -293,7 +298,9 @@ defmodule Ms2ex.Managers.Field.Npc do
               launched_at: now
             }
 
-            key = {hit.caster_object_id, hit.attack_counter}
+            # the cast uid identifies the swing: a repeat cast must not
+            # clobber a seed that is still in flight
+            key = {hit.caster_object_id, hit.cast_uid}
             projectiles = Map.put(Map.get(state, :projectiles, %{}), key, projectile)
             Map.put(state, :projectiles, projectiles)
 
@@ -978,11 +985,11 @@ defmodule Ms2ex.Managers.Field.Npc do
   def launch_direction(world_direction), do: world_direction
 
   @doc """
-  Applies an aimed (lookAtType 1) projectile's damage when its flight
-  time elapses: the client chases the shot onto its victim, so the damage
-  follows the timer. The shot lands while its victim is still on the
-  field, live-synced, and inside the firing attack's reach of the launch
-  point. (Fixed-line shots are simulated per tick instead — see
+  Applies an overlap shot's damage when its flight time elapses: the
+  client chases the shot onto its victim, so the damage follows the
+  timer. The shot lands while its victim is still on the field,
+  live-synced, and inside the firing attack's reach of the launch point.
+  (Fixed-line shots are simulated per tick instead — see
   advance_projectiles/2.)
   """
   def apply_projectile_impact(state, hit) do

@@ -1193,6 +1193,11 @@ defmodule Ms2ex.Managers.Field do
     end
   end
 
+  def handle_info({:npc_projectile_impact, hit}, state) do
+    # an overlap shot's flight timer elapsed: land its damage on arrival
+    {:noreply, __MODULE__.Npc.apply_projectile_impact(state, hit)}
+  end
+
   def handle_info(data, state) do
     Logger.warning("[Field] Unknown message: #{inspect(data)}")
     {:noreply, state}
