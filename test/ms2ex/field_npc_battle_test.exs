@@ -335,7 +335,7 @@ defmodule Ms2ex.FieldNpcBattleTest do
             motions: [
               %{
                 motion_property: %{sequence_name: "Attack_001_A"},
-                attacks: [%{range: %{distance: 300.0}, damage: %{rate: 2.0, value: 0}}]
+                attacks: [%{range: %{distance: 300.0}, damage: %{count: 1, rate: 2.0, value: 0}}]
               }
             ]
           }
@@ -473,7 +473,7 @@ defmodule Ms2ex.FieldNpcBattleTest do
             motions: [
               %{
                 motion_property: %{sequence_name: "Attack_01_A", sequence_speed: 1.0},
-                attacks: [%{range: %{distance: 300.0}, damage: %{rate: 2.0, value: 0}}]
+                attacks: [%{range: %{distance: 300.0}, damage: %{count: 1, rate: 2.0, value: 0}}]
               }
             ]
           }
@@ -606,7 +606,7 @@ defmodule Ms2ex.FieldNpcBattleTest do
             motions: [
               %{
                 motion_property: %{sequence_name: "Attack_001_A"},
-                attacks: [%{range: %{distance: 300.0}, damage: %{rate: 2.0, value: 0}}]
+                attacks: [%{range: %{distance: 300.0}, damage: %{count: 1, rate: 2.0, value: 0}}]
               }
             ]
           }
@@ -675,7 +675,7 @@ defmodule Ms2ex.FieldNpcBattleTest do
             motions: [
               %{
                 motion_property: %{sequence_name: "Attack_001_A", sequence_speed: 1.0},
-                attacks: [%{range: %{distance: 300.0}, damage: %{rate: 2.0, value: 0}}]
+                attacks: [%{range: %{distance: 300.0}, damage: %{count: 1, rate: 2.0, value: 0}}]
               }
             ]
           }
@@ -741,7 +741,7 @@ defmodule Ms2ex.FieldNpcBattleTest do
                     range: %{distance: 300.0},
                     point: "Atk01",
                     magic_path_id: 5065,
-                    damage: %{rate: 2.0, value: 0},
+                    damage: %{count: 1, rate: 2.0, value: 0},
                     skills: [
                       # the bomb's explosion cube: fires where the shot lands
                       %{
@@ -817,7 +817,7 @@ defmodule Ms2ex.FieldNpcBattleTest do
             motions: [
               %{
                 motion_property: %{sequence_name: "Attack_01_B", sequence_speed: 1.0},
-                attacks: [%{range: %{distance: 1200.0}, damage: %{rate: 0.0, value: 0}}]
+                attacks: [%{range: %{distance: 1200.0}, damage: %{count: 0, rate: 0.0, value: 0}}]
               },
               %{
                 motion_property: %{sequence_name: "Attack_02_B", sequence_speed: 1.0},
@@ -825,7 +825,7 @@ defmodule Ms2ex.FieldNpcBattleTest do
                   %{
                     range: %{distance: 2400.0},
                     magic_path_id: 5065,
-                    damage: %{rate: 1.0, value: 0}
+                    damage: %{count: 1, rate: 1.0, value: 0}
                   }
                 ]
               }
@@ -885,6 +885,85 @@ defmodule Ms2ex.FieldNpcBattleTest do
     assert [%{magic_path_id: 5065, look_at_type: 1, server_tick: 1_050, motion_point: 1}] = hits
   end
 
+  test "a swing lands with its striking motion, not the damageless windup" do
+    {map_id, _xblock} = unique_map()
+
+    # a windup motion whose attack deals no damage, then the striking
+    # motion (the shape of the giant madron's fist slam)
+    stub_metadata(%{
+      "skill:4001" => %{
+        levels: %{
+          "1" => %{
+            cooldown_time: 0.0,
+            motions: [
+              %{
+                motion_property: %{sequence_name: "Attack_01_A", sequence_speed: 1.0},
+                attacks: [
+                  %{range: %{distance: 400.0}, damage: %{count: 0, rate: 1.0, value: 0}}
+                ]
+              },
+              %{
+                motion_property: %{sequence_name: "Attack_02_A", sequence_speed: 1.0},
+                attacks: [
+                  %{range: %{distance: 350.0}, damage: %{count: 1, rate: 1.0, value: 0}}
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "animation:testmob" => %{
+        sequences: %{
+          Attack_01_A: %{id: 21, time: 0.5},
+          Attack_02_A: %{id: 22, time: 1.0},
+          Attack_Idle_A: %{id: 8}
+        }
+      }
+    })
+
+    metadata =
+      mob_metadata(
+        skill: [%{id: 4001, level: 1}],
+        stat: %{stats: %{health: 1000, physical_atk: 500}}
+      )
+
+    npc = mob_with_metadata(metadata, map_id: map_id)
+    npc = Battle.aggro(npc, %Ms2ex.Schema.Character{id: 1, object_id: 900}, 0)
+    topic = "battle-windup-strike-test"
+    :ok = Phoenix.PubSub.subscribe(Ms2ex.PubSub, topic)
+    state = field_with_player_at(300, 0) |> Map.put(:topic, topic)
+
+    {npc, _} = Battle.tick(npc, state, 100)
+
+    # the hit waits for the striking motion: 500ms windup + 40% of it
+    assert %{hit_at: 1_000, end_at: 1_600} = npc.battle.cast
+    assert_receive {:push, <<0x3D::little-16, start_uid::little-64, _::binary>>}, 200
+
+    # nothing lands during the windup
+    {npc, []} = Battle.tick(npc, state, 500)
+
+    # the striking motion is announced once, before its hit lands — a
+    # repeated record would restart the strike on the client
+    {npc, []} = Battle.tick(npc, state, 750)
+    assert_receive {:push, <<0x3D::little-16, strike_uid::little-64, _::binary>>}, 200
+    {npc, []} = Battle.tick(npc, state, 850)
+    {npc, []} = Battle.tick(npc, state, 950)
+    refute_receive {:push, <<0x3D::little-16, _::binary>>}, 50
+
+    {npc, hits} = Battle.tick(npc, state, 1_050)
+    assert [%{motion_point: 1, range: 350.0}] = hits
+
+    # the next swing starts under a record id no earlier record used: the
+    # client drops a skill-use whose id it has already seen
+    {_npc, _} =
+      Enum.reduce([1_700, 2_200, 2_700, 3_200], {npc, []}, fn now, {npc, _} ->
+        Battle.tick(npc, state, now)
+      end)
+
+    assert_receive {:push, <<0x3D::little-16, next_uid::little-64, _::binary>>}, 200
+    assert next_uid not in [start_uid, strike_uid]
+  end
+
   test "the hit lands at the firing attack's animation keyframe" do
     {map_id, xblock} = unique_map()
 
@@ -902,7 +981,7 @@ defmodule Ms2ex.FieldNpcBattleTest do
                   %{
                     range: %{distance: 300.0},
                     point: "Atk01",
-                    damage: %{rate: 2.0, value: 0}
+                    damage: %{count: 1, rate: 2.0, value: 0}
                   }
                 ]
               }
@@ -951,7 +1030,7 @@ defmodule Ms2ex.FieldNpcBattleTest do
             motions: [
               %{
                 motion_property: %{sequence_name: "Attack_001_A"},
-                attacks: [%{range: %{distance: 300.0}, damage: %{rate: 2.0, value: 0}}]
+                attacks: [%{range: %{distance: 300.0}, damage: %{count: 1, rate: 2.0, value: 0}}]
               }
             ]
           }
@@ -1008,7 +1087,7 @@ defmodule Ms2ex.FieldNpcBattleTest do
             motions: [
               %{
                 motion_property: %{sequence_name: "Attack_001_A"},
-                attacks: [%{range: %{distance: 300.0}, damage: %{rate: 2.0, value: 0}}]
+                attacks: [%{range: %{distance: 300.0}, damage: %{count: 1, rate: 2.0, value: 0}}]
               }
             ]
           }

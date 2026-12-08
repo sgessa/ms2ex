@@ -391,7 +391,10 @@ defmodule Ms2ex.Managers.Field.Npc do
   def finish_carry(state, %Types.FieldNpc{} = dummy) do
     character_id = dummy.follow_character_id
 
+    # a carry cancelled after its finish was already queued (the dummy is
+    # gone) leaves the player where the script put them
     with character_id when is_integer(character_id) <- character_id,
+         true <- Map.has_key?(state.npcs, dummy.object_id),
          true <- Map.has_key?(state.players, character_id),
          {:ok, character} <- Managers.Character.call(character_id, :lookup) do
       last_position = List.last(dummy.patrol.waypoints)[:position]
@@ -416,6 +419,30 @@ defmodule Ms2ex.Managers.Field.Npc do
       end
     else
       _ -> state
+    end
+  end
+
+  # a scripted teleport takes the player off a carry still under way: the
+  # dummy despawns at once, without handing the player its end-of-route
+  # position — that would later pull them back onto the path, wherever the
+  # script has put them since
+  def cancel_carry(state, character_id) do
+    {dummies, npcs} =
+      Map.split_with(state.npcs, fn {_object_id, npc} ->
+        npc.follow_character_id == character_id
+      end)
+
+    for {object_id, dummy} <- dummies do
+      Managers.Field.broadcast(state.topic, Packets.FieldRemoveNpc.bytes(object_id))
+      Managers.Field.broadcast(state.topic, Packets.ProxyGameObj.remove_npc(dummy))
+    end
+
+    state = %{state | npcs: npcs}
+
+    if dummies != %{} and not Enum.any?(Map.values(npcs), & &1.follow_character_id) do
+      Managers.Field.Trigger.release_guide_hold(state)
+    else
+      state
     end
   end
 
