@@ -23,6 +23,7 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
   """
 
   alias Ms2ex.Managers
+  alias Ms2ex.Managers.Field.Npc.HitRange
   alias Ms2ex.Managers.Field.Npc.Idle
   alias Ms2ex.Managers.Field.Npc.Patrol
   alias Ms2ex.Navigation
@@ -61,9 +62,6 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
   # share of the swing playback after which the hit lands (attack keyframes
   # sit around this mark)
   @hit_point_fraction 0.4
-  # a landed hit still requires the target to be within the attack range
-  # (plus slack for movement between cast start and hit)
-  @cast_range_slack 60
   # record ids a cast reserves for its motion records; mob skills carry at
   # most five motions
   @cast_uid_stride 16
@@ -90,8 +88,7 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
           # swing animation (and stays un-attacking) until it elapses
           swing_until: integer() | nil,
           next_attack_at: integer(),
-          attack_counter: non_neg_integer(),
-          hit_event: map() | nil
+          attack_counter: non_neg_integer()
         }
 
   # -- engagement ----------------------------------------------------------------
@@ -540,8 +537,8 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
   end
 
   # resolves the swing: the hit lands when the windup is over; hold position
-  # facing the target through the windup, land the hit if the target is still
-  # in reach, then hand the hit to the field for application
+  # facing the target through the windup, then resolve the firing attack's
+  # hit volume and hand every player caught inside it to the field
   defp cast_tick(npc, battle, field_state, _target_position, now) do
     {npc, battle} = announce_cast_motions(npc, battle, field_state, now)
     cast = battle.cast
@@ -552,13 +549,6 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
       # motions announced so far stay consumed: each is announced once
       {%{npc | battle: battle}, []}
     else
-      target_position = get_in(field_state, [:player_positions, battle.target_id, :position])
-
-      in_range? =
-        match?(%Types.Coord{}, target_position) and
-          square_distance(npc.position, target_position) <
-            square(cast.range + @cast_range_slack)
-
       npc = %{npc | velocity: {0, 0, 0}}
 
       # the cooldown floor and the swing's playback both gate the next
@@ -573,51 +563,50 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
           last_move_at: now
       }
 
-      # TODO: melee swings land only on the aggro target; retail resolves
-      # every player standing in the firing attack's range cube (the
-      # attack's target count caps it, e.g. wide flails hit up to 10)
+      {motion_point, attack_point, firing_attack} =
+        skill_level_doc(cast.skill_id, cast.skill_level) |> swing_attack() || {0, 0, nil}
 
-      if in_range? do
-        {travel_ms, flight, velocity, look_at_type} =
-          projectile_flight(cast.magic_path_id, npc.position, target_position)
+      # TODO: a motion can carry several attack points (multi-hit flails
+      # hit once per point, each with its own rate); this resolves only
+      # the first — fire one hit per attack point at its own keyframe
+      hits =
+        HitRange.resolve_victims(npc, field_state, firing_attack)
+        |> Enum.map(fn victim ->
+          target_position = victim.position
 
-        {motion_point, attack_point, firing_attack} =
-          skill_level_doc(cast.skill_id, cast.skill_level) |> swing_attack() || {0, 0, nil}
+          {travel_ms, flight, velocity, look_at_type} =
+            projectile_flight(cast.magic_path_id, npc.position, target_position)
 
-        # TODO: a motion can carry several attack points (multi-hit flails
-        # hit once per point, each with its own rate); this resolves only
-        # the first — fire one hit per attack point at its own keyframe
-        hit = %{
-          character_id: battle.target_id,
-          caster_object_id: npc.object_id,
-          target_object_id: battle.target_object_id,
-          skill_id: cast.skill_id,
-          skill_level: cast.skill_level,
-          # the launch point and reach: the impact re-check runs against
-          # them when the projectile lands
-          position: npc.position,
-          range: cast.range,
-          direction: aim_direction(npc.position, target_position),
-          attack: get_in(npc.npc.metadata, [:stat, :stats, :physical_atk]) || 0,
-          rate: cast.rate,
-          magic_path_id: cast.magic_path_id,
-          look_at_type: look_at_type,
-          cast_uid: cast.cast_uid,
-          motion_point: motion_point,
-          attack_point: attack_point,
-          hit_skills: attack_hit_skills(firing_attack),
-          travel_ms: travel_ms,
-          flight: flight,
-          velocity: velocity,
-          server_tick: now,
-          attack_counter: battle.attack_counter + 1
-        }
+          %{
+            character_id: victim.character_id,
+            caster_object_id: npc.object_id,
+            target_object_id: victim.object_id,
+            skill_id: cast.skill_id,
+            skill_level: cast.skill_level,
+            # the launch point and reach: the impact re-check runs against
+            # them when the projectile lands
+            position: npc.position,
+            range: cast.range,
+            direction: aim_direction(npc.position, target_position),
+            attack: get_in(npc.npc.metadata, [:stat, :stats, :physical_atk]) || 0,
+            rate: cast.rate,
+            magic_path_id: cast.magic_path_id,
+            look_at_type: look_at_type,
+            cast_uid: cast.cast_uid,
+            motion_point: motion_point,
+            attack_point: attack_point,
+            hit_skills: attack_hit_skills(firing_attack),
+            hit_effects: attack_hit_effects(firing_attack),
+            hit_effects_on_damage: attack_on_damage_effects(firing_attack),
+            travel_ms: travel_ms,
+            flight: flight,
+            velocity: velocity,
+            server_tick: now,
+            attack_counter: battle.attack_counter + 1
+          }
+        end)
 
-        {%{npc | battle: %{battle | hit_event: hit, attack_counter: battle.attack_counter + 1}},
-         [hit]}
-      else
-        {%{npc | battle: battle}, []}
-      end
+      {%{npc | battle: %{battle | attack_counter: battle.attack_counter + 1}}, hits}
     end
   end
 
@@ -902,8 +891,7 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
       cast: nil,
       swing_until: nil,
       next_attack_at: now,
-      attack_counter: 0,
-      hit_event: nil
+      attack_counter: 0
     }
   end
 
@@ -928,8 +916,7 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
       cast: nil,
       swing_until: nil,
       next_attack_at: 0,
-      attack_counter: 0,
-      hit_event: nil
+      attack_counter: 0
     }
   end
 
@@ -1049,6 +1036,34 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
     Enum.find(candidates, fn {_index, _attack_index, attack} ->
       attack_magic_path_id(attack) > 0
     end) || Enum.at(candidates, 0)
+  end
+
+  # on-hit effect entries that attach directly to the victims of the hit
+  # (stuns, slows, knockbacks): everything the attack's effect list carries
+  # without a splash — splash entries detonate as cubes instead
+  defp attack_hit_effects(attack) do
+    (get_in(attack || %{}, [:skills]) || [])
+    |> List.wrap()
+    |> Enum.filter(&(is_map(&1) and not &1[:has_splash]))
+    |> Enum.map(&hit_effect_entry/1)
+  end
+
+  # effect entries keyed to the damage landing: the reference fires them
+  # only when the hit actually dealt damage
+  defp attack_on_damage_effects(attack) do
+    (get_in(attack || %{}, [:skills_on_damage]) || [])
+    |> List.wrap()
+    |> Enum.filter(&(is_map(&1) and not &1[:has_splash]))
+    |> Enum.map(&hit_effect_entry/1)
+  end
+
+  defp hit_effect_entry(entry) do
+    %{
+      id: entry[:id],
+      level: entry[:level] || 1,
+      overlap_count: entry[:overlap_count] || 1,
+      condition: entry[:condition] || %{}
+    }
   end
 
   defp damaging?(attack), do: attack.damage.count > 0

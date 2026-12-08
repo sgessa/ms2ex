@@ -107,13 +107,25 @@ projectile-carrying one of those (later motions often fire the actual
 shot while earlier ones are pure windups), else the first of them; the
 hit lands at that attack's animation keyframe
 (resolved from the attack's `point` name against the sequence's keyframe
-times, 40% of the motion's playback as the stand-in) and damage only
-applies when the target is still within that attack's range plus 60
-slack, otherwise the swing whiffs (the gate still runs). The swing owns
-the mob until its playback ends: the next swing starts only after both
-the playback and the 750ms cooldown floor elapse, and the firing
-motion's animation is held through the resolve until the playback ends,
-then settles into Attack_Idle_A (fallback Idle_A).
+times, 40% of the motion's playback as the stand-in) and the swing
+resolves against the attack's hit volume: every player standing inside
+it takes the hit, up to the attack's target count — boxes and frustums
+project along the mob's pinned facing, cylinders reach in every
+direction — and an empty volume is a whiff (the resolve still runs). The
+swing owns the mob until its playback ends: the next swing starts only
+after both the playback and the 750ms cooldown floor elapse, and the
+firing motion's animation is held through the resolve until the playback
+ends, then settles into Attack_Idle_A (fallback Idle_A).
+
+The firing attack's on-hit effect entries ride the hit: splash entries
+detonate as cubes around the landing point, the rest attach directly to
+whoever their skill target resolves to (the victim for hostile hits, the
+mob itself for on-hit self-buffs) as buffs — the client renders what the
+effect carries (a `stun` property locks the victim for the buff's
+window). Entries keyed to the damage landing fire only when the hit
+actually dealt damage, and an entry's buff-presence condition (on the
+owner, caster or target) gates the attachment against the victim's live
+buffs.
 
 A swing is presented on two channels: a skill-use record initiates the
 cast (the client's skill system owns the playback — later motions are
@@ -350,16 +362,16 @@ until the AI-tree runtime lands.
 - Mobs always swing their first skill; retail mobs rotate through their
   skill list per their AI script (with per-node cooldowns and approach
   distances).
-- A firing motion's later attack points never fire: multi-hit flails
-  (several attack points, each with its own rate) resolve only their
-  first hit.
 - Motions after the hitting motion never announce: a swing whose
   striking motion is not its last stops announcing at the hit, and the
   windup motion's own attack never fires (retail fires it — no damage,
   but it renders its projectile and applies its on-hit effects).
-- Melee swings land only on the aggro target; retail resolves every
-  player standing in the firing attack's range cube (the attack's target
-  count caps it).
+- A firing motion's later attack points never fire: multi-hit flails
+  (several attack points, each with its own rate) resolve only their
+  first hit, so a victim takes one hit per swing where retail takes one
+  per point.
 - Motions with a move distance never lunge the mob forward mid-swing.
-- On-hit effects without a splash (stuns, slows, knockbacks riding the
-  attack's effect list) are dropped; only splash detonations fire.
+- On-hit entry conditions are evaluated only against buff presence
+  (owner/caster/target) — the ingest projects no other begin-condition
+  aspects (none are populated on attack entries today; re-audit with the
+  ingest's --survey-attack-conditions probe before assuming a new one).

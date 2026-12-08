@@ -7,7 +7,9 @@ defmodule Ms2ex.FieldNpcBattleTest do
   @open File.read!("test/fixtures/navmesh/open.mset")
   @islands File.read!("test/fixtures/navmesh/islands.mset")
 
+  alias Ms2ex.Managers
   alias Ms2ex.Managers.Field.Npc.Battle
+  alias Ms2ex.Managers.Field.Npc
   alias Ms2ex.Types
 
   @sight 500
@@ -335,7 +337,22 @@ defmodule Ms2ex.FieldNpcBattleTest do
             motions: [
               %{
                 motion_property: %{sequence_name: "Attack_001_A"},
-                attacks: [%{range: %{distance: 300.0}, damage: %{count: 1, rate: 2.0, value: 0}}]
+                attacks: [
+                  %{
+                    range: %{
+                      type: 1,
+                      distance: 300.0,
+                      width: 200.0,
+                      end_width: 200.0,
+                      height: 300.0,
+                      rotate_z_degree: 0,
+                      range_offset_x: 0,
+                      range_offset_y: 0,
+                      range_offset_z: 0
+                    },
+                    damage: %{count: 1, rate: 2.0, value: 0}
+                  }
+                ]
               }
             ]
           }
@@ -473,7 +490,22 @@ defmodule Ms2ex.FieldNpcBattleTest do
             motions: [
               %{
                 motion_property: %{sequence_name: "Attack_01_A", sequence_speed: 1.0},
-                attacks: [%{range: %{distance: 300.0}, damage: %{count: 1, rate: 2.0, value: 0}}]
+                attacks: [
+                  %{
+                    range: %{
+                      type: 1,
+                      distance: 300.0,
+                      width: 200.0,
+                      end_width: 200.0,
+                      height: 300.0,
+                      rotate_z_degree: 0,
+                      range_offset_x: 0,
+                      range_offset_y: 0,
+                      range_offset_z: 0
+                    },
+                    damage: %{count: 1, rate: 2.0, value: 0}
+                  }
+                ]
               }
             ]
           }
@@ -606,7 +638,22 @@ defmodule Ms2ex.FieldNpcBattleTest do
             motions: [
               %{
                 motion_property: %{sequence_name: "Attack_001_A"},
-                attacks: [%{range: %{distance: 300.0}, damage: %{count: 1, rate: 2.0, value: 0}}]
+                attacks: [
+                  %{
+                    range: %{
+                      type: 1,
+                      distance: 300.0,
+                      width: 200.0,
+                      end_width: 200.0,
+                      height: 300.0,
+                      rotate_z_degree: 0,
+                      range_offset_x: 0,
+                      range_offset_y: 0,
+                      range_offset_z: 0
+                    },
+                    damage: %{count: 1, rate: 2.0, value: 0}
+                  }
+                ]
               }
             ]
           }
@@ -675,7 +722,22 @@ defmodule Ms2ex.FieldNpcBattleTest do
             motions: [
               %{
                 motion_property: %{sequence_name: "Attack_001_A", sequence_speed: 1.0},
-                attacks: [%{range: %{distance: 300.0}, damage: %{count: 1, rate: 2.0, value: 0}}]
+                attacks: [
+                  %{
+                    range: %{
+                      type: 1,
+                      distance: 300.0,
+                      width: 200.0,
+                      end_width: 200.0,
+                      height: 300.0,
+                      rotate_z_degree: 0,
+                      range_offset_x: 0,
+                      range_offset_y: 0,
+                      range_offset_z: 0
+                    },
+                    damage: %{count: 1, rate: 2.0, value: 0}
+                  }
+                ]
               }
             ]
           }
@@ -701,13 +763,13 @@ defmodule Ms2ex.FieldNpcBattleTest do
     assert %{hit_at: 1_000, end_at: 2_200} = npc.battle.cast
 
     # before the hit point the swing is still winding up
-    {npc, _} = Battle.tick(npc, state, 900)
+    {npc, hits} = Battle.tick(npc, state, 900)
     assert npc.battle.cast
-    assert npc.battle.hit_event == nil
+    assert hits == []
 
     # the hit lands at the 40% mark of the 2s swing
-    {npc, _} = Battle.tick(npc, state, 1_050)
-    assert %{character_id: 1, attack: 500} = npc.battle.hit_event
+    {npc, [hit]} = Battle.tick(npc, state, 1_050)
+    assert %{character_id: 1, attack: 500} = hit
     assert npc.battle.cast == nil
 
     # through the swing's tail the mob stays occupied (the cooldown floor
@@ -738,7 +800,17 @@ defmodule Ms2ex.FieldNpcBattleTest do
                 motion_property: %{sequence_name: "Attack_01_A", sequence_speed: 1.0},
                 attacks: [
                   %{
-                    range: %{distance: 300.0},
+                    range: %{
+                      type: 1,
+                      distance: 300.0,
+                      width: 200.0,
+                      end_width: 200.0,
+                      height: 300.0,
+                      rotate_z_degree: 0,
+                      range_offset_x: 0,
+                      range_offset_y: 0,
+                      range_offset_z: 0
+                    },
                     point: "Atk01",
                     magic_path_id: 5065,
                     damage: %{count: 1, rate: 2.0, value: 0},
@@ -817,13 +889,38 @@ defmodule Ms2ex.FieldNpcBattleTest do
             motions: [
               %{
                 motion_property: %{sequence_name: "Attack_01_B", sequence_speed: 1.0},
-                attacks: [%{range: %{distance: 1200.0}, damage: %{count: 0, rate: 0.0, value: 0}}]
+                attacks: [
+                  %{
+                    range: %{
+                      type: 1,
+                      distance: 1200.0,
+                      width: 200.0,
+                      end_width: 200.0,
+                      height: 300.0,
+                      rotate_z_degree: 0,
+                      range_offset_x: 0,
+                      range_offset_y: 0,
+                      range_offset_z: 0
+                    },
+                    damage: %{count: 0, rate: 0.0, value: 0}
+                  }
+                ]
               },
               %{
                 motion_property: %{sequence_name: "Attack_02_B", sequence_speed: 1.0},
                 attacks: [
                   %{
-                    range: %{distance: 2400.0},
+                    range: %{
+                      type: 1,
+                      distance: 2400.0,
+                      width: 200.0,
+                      end_width: 200.0,
+                      height: 300.0,
+                      rotate_z_degree: 0,
+                      range_offset_x: 0,
+                      range_offset_y: 0,
+                      range_offset_z: 0
+                    },
                     magic_path_id: 5065,
                     damage: %{count: 1, rate: 1.0, value: 0}
                   }
@@ -899,13 +996,39 @@ defmodule Ms2ex.FieldNpcBattleTest do
               %{
                 motion_property: %{sequence_name: "Attack_01_A", sequence_speed: 1.0},
                 attacks: [
-                  %{range: %{distance: 400.0}, damage: %{count: 0, rate: 1.0, value: 0}}
+                  %{
+                    range: %{
+                      type: 1,
+                      distance: 400.0,
+                      width: 200.0,
+                      end_width: 200.0,
+                      height: 300.0,
+                      rotate_z_degree: 0,
+                      range_offset_x: 0,
+                      range_offset_y: 0,
+                      range_offset_z: 0
+                    },
+                    damage: %{count: 0, rate: 1.0, value: 0}
+                  }
                 ]
               },
               %{
                 motion_property: %{sequence_name: "Attack_02_A", sequence_speed: 1.0},
                 attacks: [
-                  %{range: %{distance: 350.0}, damage: %{count: 1, rate: 1.0, value: 0}}
+                  %{
+                    range: %{
+                      type: 1,
+                      distance: 350.0,
+                      width: 200.0,
+                      end_width: 200.0,
+                      height: 300.0,
+                      rotate_z_degree: 0,
+                      range_offset_x: 0,
+                      range_offset_y: 0,
+                      range_offset_z: 0
+                    },
+                    damage: %{count: 1, rate: 1.0, value: 0}
+                  }
                 ]
               }
             ]
@@ -979,7 +1102,17 @@ defmodule Ms2ex.FieldNpcBattleTest do
                 motion_property: %{sequence_name: "Attack_01_A", sequence_speed: 1.0},
                 attacks: [
                   %{
-                    range: %{distance: 300.0},
+                    range: %{
+                      type: 1,
+                      distance: 300.0,
+                      width: 200.0,
+                      end_width: 200.0,
+                      height: 300.0,
+                      rotate_z_degree: 0,
+                      range_offset_x: 0,
+                      range_offset_y: 0,
+                      range_offset_z: 0
+                    },
                     point: "Atk01",
                     damage: %{count: 1, rate: 2.0, value: 0}
                   }
@@ -1030,7 +1163,22 @@ defmodule Ms2ex.FieldNpcBattleTest do
             motions: [
               %{
                 motion_property: %{sequence_name: "Attack_001_A"},
-                attacks: [%{range: %{distance: 300.0}, damage: %{count: 1, rate: 2.0, value: 0}}]
+                attacks: [
+                  %{
+                    range: %{
+                      type: 1,
+                      distance: 300.0,
+                      width: 200.0,
+                      end_width: 200.0,
+                      height: 300.0,
+                      rotate_z_degree: 0,
+                      range_offset_x: 0,
+                      range_offset_y: 0,
+                      range_offset_z: 0
+                    },
+                    damage: %{count: 1, rate: 2.0, value: 0}
+                  }
+                ]
               }
             ]
           }
@@ -1058,10 +1206,10 @@ defmodule Ms2ex.FieldNpcBattleTest do
     {npc, _} = Battle.tick(npc, state, 200)
     assert %{skill_id: 4001, hit_done?: false} = npc.battle.cast
 
-    # past the windup: the swing resolves — the hit event is queued, the
+    # past the windup: the swing resolves — the hit is queued, the
     # cast is cleared and the cooldown gates the next swing
-    {npc, _} = Battle.tick(npc, state, 700)
-    assert %{character_id: 1, attack: 500, rate: 2.0, skill_id: 4001} = npc.battle.hit_event
+    {npc, [hit]} = Battle.tick(npc, state, 700)
+    assert %{character_id: 1, attack: 500, rate: 2.0, skill_id: 4001} = hit
     assert npc.battle.cast == nil
     assert npc.battle.next_attack_at >= 700
 
@@ -1087,7 +1235,22 @@ defmodule Ms2ex.FieldNpcBattleTest do
             motions: [
               %{
                 motion_property: %{sequence_name: "Attack_001_A"},
-                attacks: [%{range: %{distance: 300.0}, damage: %{count: 1, rate: 2.0, value: 0}}]
+                attacks: [
+                  %{
+                    range: %{
+                      type: 1,
+                      distance: 300.0,
+                      width: 200.0,
+                      end_width: 200.0,
+                      height: 300.0,
+                      rotate_z_degree: 0,
+                      range_offset_x: 0,
+                      range_offset_y: 0,
+                      range_offset_z: 0
+                    },
+                    damage: %{count: 1, rate: 2.0, value: 0}
+                  }
+                ]
               }
             ]
           }
@@ -1104,10 +1267,9 @@ defmodule Ms2ex.FieldNpcBattleTest do
 
     # the player teleports far away before the windup completes
     far_state = field_with_player_at(3_000, 0)
-    {npc, _} = Battle.tick(npc, far_state, 700)
+    {_npc, hits} = Battle.tick(npc, far_state, 700)
 
-    hit_event = npc.battle && npc.battle.hit_event
-    assert hit_event == nil
+    assert hits == []
   end
 
   test "no navmesh on the map: the mob engages but holds position" do
