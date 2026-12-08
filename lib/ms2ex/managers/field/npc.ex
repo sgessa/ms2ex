@@ -1016,7 +1016,7 @@ defmodule Ms2ex.Managers.Field.Npc do
     {kept, impacts} =
       Enum.flat_map_reduce(projectiles, [], fn {key, p}, impacts ->
         dt = (now - p.launched_at) |> max(0) |> min(@max_flight_step_ms)
-        prev = projectile_position(p)
+        prev = projectile_position(%{p | traveled: p.traveled})
         p = %{p | traveled: p.traveled + p.velocity * dt / 1000, launched_at: now}
 
         position = projectile_position(p)
@@ -1034,8 +1034,8 @@ defmodule Ms2ex.Managers.Field.Npc do
             {[], [{p.hit, position} | impacts]}
 
           p.traveled >= p.max_distance ->
-            # the flight ran out past the victim: an explosive round still
-            # detonates where it ran out
+            # the flight ran out: no direct hit, but an explosive round
+            # still detonates where it lands
             {[], [{p.hit, position, :no_direct_hit} | impacts]}
 
           true ->
@@ -1064,9 +1064,10 @@ defmodule Ms2ex.Managers.Field.Npc do
     }
   end
 
-  # the squared distance from a point to the segment the projectile just
-  # crossed: a fast seed can jump past a body between ticks, so the
-  # collision tests the whole step, not the landing point
+  # the squared distance from the victim to the segment the projectile
+  # just crossed: a fast seed covers up to 100 units per tick, so the
+  # collision tests the whole step — a point test would let it tunnel
+  # straight through a body between ticks
   defp segment_distance_sq(%Types.Coord{x: ax, y: ay}, %Types.Coord{x: bx, y: by}, %Types.Coord{
          x: px,
          y: py
