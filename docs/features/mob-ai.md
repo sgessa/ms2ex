@@ -359,6 +359,14 @@ until the AI-tree runtime lands.
 
 ## Known gaps
 
+- Attack cadence is the flat 750ms cooldown floor plus the swing's
+  playback; retail paces swings through the mob's AI script — per-node
+  cooldowns of seconds and post-attack standbys (e.g. the "A Simple Job"
+  chimera swings every ~3.7s in ms2ex where retail gates it to one chain
+  per several seconds). The fix is the AI-script runtime: project AI
+  scripts into docs, drive the mob through its node graph, and gate
+  swings on the real node cooldowns — landable in stages (projection and
+  the cadence nodes first, the remaining node types after).
 - Mobs always swing their first skill; retail mobs rotate through their
   skill list per their AI script (with per-node cooldowns and approach
   distances).
