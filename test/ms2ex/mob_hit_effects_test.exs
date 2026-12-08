@@ -260,10 +260,10 @@ defmodule Ms2ex.MobHitEffectsTest do
                   wide_slam_attack(
                     target_count: 50,
                     range: %{
-                      type: 2,
+                      type: 1,
                       distance: 300.0,
-                      width: 0,
-                      end_width: 0,
+                      width: 200.0,
+                      end_width: 200.0,
                       height: 650.0,
                       rotate_z_degree: 0,
                       range_offset_x: 0,
@@ -299,12 +299,13 @@ defmodule Ms2ex.MobHitEffectsTest do
     npc = mob_with_metadata(metadata, map_id: map_id)
     npc = Battle.aggro(npc, %Ms2ex.Schema.Character{id: 1, object_id: 900}, 0)
 
-    # the player stands behind the mob: outside the volume, the seed flies
-    # anyway — along the cast's aim, with no target and no damage
+    # the mob faces the target at cast start, so the player begins inside
+    # the volume — then strafes behind the mob during the windup, the way a
+    # dodging player escapes the swing
     topic = "whiff-launch-test"
 
     state =
-      field_with_players_at([{0, 200}])
+      field_with_players_at([{150, 0}])
       |> Map.put(:topic, topic)
       |> Map.put(:npcs, %{npc.object_id => npc})
       |> Map.put(:buffs, %{})
@@ -323,10 +324,44 @@ defmodule Ms2ex.MobHitEffectsTest do
 
     Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_400 end)
 
-    state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
+    # the player strafes behind the mob during the windup: at resolve time
+    # the volume (which aims where the mob faced at cast start) no longer
+    # covers them
+    dodged =
+      put_in(
+        state,
+        [:player_positions, 1, :position],
+        %Types.Coord{x: 0, y: 200, z: 0.0}
+      )
 
-    # the launch record went out with no target (mode 0, target 0)
-    assert_receive {:push, <<0x3E::little-16, 0::8, _cast_uid::little-64, _::binary>>}, 200
+    state = Npc.tick(%{dodged | npcs: %{npc.object_id => npc}})
+
+    # the launch record went out with no target: mode 0, count 1, target 0
+    assert_receive {:push, <<0x3E::little-16, _::binary>> = launch_bytes}, 200
+
+    import Ms2ex.Packets.PacketReader
+
+    {_opcode, launch_bytes} = get_short(launch_bytes)
+    {mode, launch_bytes} = get_byte(launch_bytes)
+    {cast_uid, launch_bytes} = get_long(launch_bytes)
+    {_caster_id, launch_bytes} = get_int(launch_bytes)
+    {skill_id, launch_bytes} = get_int(launch_bytes)
+    {skill_level, launch_bytes} = get_short(launch_bytes)
+    {_motion_point, launch_bytes} = get_byte(launch_bytes)
+    {_attack_point, launch_bytes} = get_byte(launch_bytes)
+    {_position, launch_bytes} = get_short_coord(launch_bytes)
+    {_direction, launch_bytes} = get_coord(launch_bytes)
+    {_animate, launch_bytes} = get_bool(launch_bytes)
+    {target_count, launch_bytes} = get_byte(launch_bytes)
+    {_prev_uid, launch_bytes} = get_long(launch_bytes)
+    {_uid, launch_bytes} = get_long(launch_bytes)
+    {target_id, _launch_bytes} = get_int(launch_bytes)
+
+    assert mode == 0
+    assert cast_uid != 0
+    assert skill_id == 4001
+    assert target_count == 1
+    assert target_id == 0
 
     # no damage packet, no impact scheduled, no buffs: nothing hit anyone
     refute_receive {:push, <<0x3E::little-16, 1::8, _::binary>>}, 50

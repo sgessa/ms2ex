@@ -23,7 +23,6 @@ defmodule Ms2ex.Packets.SkillDamage do
     |> put_short_coord(skill_cast.position)
     |> put_coord(skill_cast.direction)
     |> put_bool(true)
-    |> put_int(skill_cast.server_tick)
     |> put_byte(length(records))
     |> reduce(records, fn record, packet ->
       packet
@@ -81,7 +80,6 @@ defmodule Ms2ex.Packets.SkillDamage do
     |> put_short_coord(hit.position)
     |> put_coord(hit.direction)
     |> put_bool(true)
-    |> put_int(hit.server_tick)
     |> put_byte(1)
     |> put_long(0)
     |> put_long(2 + segment_index)
