@@ -1016,6 +1016,7 @@ defmodule Ms2ex.Managers.Field.Npc do
     {kept, impacts} =
       Enum.flat_map_reduce(projectiles, [], fn {key, p}, impacts ->
         dt = (now - p.launched_at) |> max(0) |> min(@max_flight_step_ms)
+        prev = projectile_position(p)
         p = %{p | traveled: p.traveled + p.velocity * dt / 1000, launched_at: now}
 
         position = projectile_position(p)
@@ -1027,13 +1028,14 @@ defmodule Ms2ex.Managers.Field.Npc do
             {[], impacts}
 
           match?(%Types.Coord{}, victim_position) and
-              distance_sq(position, victim_position) <= @projectile_radius * @projectile_radius ->
+              segment_distance_sq(prev, position, victim_position) <=
+                @projectile_radius * @projectile_radius ->
             # collision: the hit applies and the projectile despawns
             {[], [{p.hit, position} | impacts]}
 
           p.traveled >= p.max_distance ->
-            # the flight ran out: no direct hit, but an explosive round
-            # still detonates where it lands
+            # the flight ran out past the victim: an explosive round still
+            # detonates where it ran out
             {[], [{p.hit, position, :no_direct_hit} | impacts]}
 
           true ->
@@ -1060,6 +1062,29 @@ defmodule Ms2ex.Managers.Field.Npc do
       y: origin.y + direction.y * traveled,
       z: origin.z + direction.z * traveled
     }
+  end
+
+  # the squared distance from a point to the segment the projectile just
+  # crossed: a fast seed can jump past a body between ticks, so the
+  # collision tests the whole step, not the landing point
+  defp segment_distance_sq(%Types.Coord{x: ax, y: ay}, %Types.Coord{x: bx, y: by}, %Types.Coord{
+         x: px,
+         y: py
+       }) do
+    dx = bx - ax
+    dy = by - ay
+    length_squared = dx * dx + dy * dy
+
+    t =
+      if length_squared == 0 do
+        0
+      else
+        max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / length_squared))
+      end
+
+    ex = ax + t * dx
+    ey = ay + t * dy
+    (px - ex) * (px - ex) + (py - ey) * (py - ey)
   end
 
   defp distance_sq(%Types.Coord{} = a, %Types.Coord{} = b) do
