@@ -16,6 +16,8 @@ advance_projectiles/2.)
 
 # `apply_skill_explosion`
 
+# `cancel_carry`
+
 # `damage`
 
 # `despawn`
