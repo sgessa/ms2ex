@@ -111,7 +111,9 @@ times, 40% of the motion's playback as the stand-in) and the swing
 resolves against the attack's hit volume: every player standing inside
 it takes the hit, up to the attack's target count — boxes and frustums
 project along the mob's pinned facing, cylinders reach in every
-direction — and an empty volume is a whiff (the resolve still runs). The
+direction. An empty volume still releases the projectile: it flies
+along the cast's aim with no target (no damage, no impact — the client
+renders the seed flying past whoever dodged). The
 swing owns the mob until its playback ends: the next swing starts only
 after both the playback and the 750ms cooldown floor elapse, and the
 firing motion's animation is held through the resolve until the playback

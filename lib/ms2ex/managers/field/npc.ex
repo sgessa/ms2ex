@@ -268,9 +268,12 @@ defmodule Ms2ex.Managers.Field.Npc do
     # one dodges it. Melee swings and ground indicators stay instant.
     state =
       Enum.reduce(hits, state, fn hit, state ->
-        key = {hit.caster_object_id, hit.attack_counter}
-
         cond do
+          # a whiffed shot: the projectile releases with no target — the
+          # client renders it flying along the cast's aim, nothing to apply
+          hit[:launch_only] ->
+            broadcast_launch(state, hit, 0)
+
           hit.travel_ms > 0 and hit.look_at_type == 1 ->
             state = broadcast_launch(state, hit, hit.target_object_id)
             Process.send_after(self(), {:npc_projectile_impact, hit}, hit.travel_ms)
@@ -290,6 +293,7 @@ defmodule Ms2ex.Managers.Field.Npc do
               launched_at: now
             }
 
+            key = {hit.caster_object_id, hit.attack_counter}
             projectiles = Map.put(Map.get(state, :projectiles, %{}), key, projectile)
             Map.put(state, :projectiles, projectiles)
 

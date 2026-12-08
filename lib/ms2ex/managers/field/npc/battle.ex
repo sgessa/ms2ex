@@ -569,45 +569,99 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
       # TODO: a motion can carry several attack points (multi-hit flails
       # hit once per point, each with its own rate); this resolves only
       # the first — fire one hit per attack point at its own keyframe
+      victims = HitRange.resolve_victims(npc, field_state, firing_attack)
+
       hits =
-        HitRange.resolve_victims(npc, field_state, firing_attack)
-        |> Enum.map(fn victim ->
-          target_position = victim.position
-
-          {travel_ms, flight, velocity, look_at_type} =
-            projectile_flight(cast.magic_path_id, npc.position, target_position)
-
-          %{
-            character_id: victim.character_id,
-            caster_object_id: npc.object_id,
-            target_object_id: victim.object_id,
-            skill_id: cast.skill_id,
-            skill_level: cast.skill_level,
-            # the launch point and reach: the impact re-check runs against
-            # them when the projectile lands
-            position: npc.position,
-            range: cast.range,
-            direction: aim_direction(npc.position, target_position),
-            attack: get_in(npc.npc.metadata, [:stat, :stats, :physical_atk]) || 0,
-            rate: cast.rate,
-            magic_path_id: cast.magic_path_id,
-            look_at_type: look_at_type,
-            cast_uid: cast.cast_uid,
-            motion_point: motion_point,
-            attack_point: attack_point,
-            hit_skills: attack_hit_skills(firing_attack),
-            hit_effects: attack_hit_effects(firing_attack),
-            hit_effects_on_damage: attack_on_damage_effects(firing_attack),
-            travel_ms: travel_ms,
-            flight: flight,
-            velocity: velocity,
-            server_tick: now,
-            attack_counter: battle.attack_counter + 1
-          }
-        end)
+        swing_hits(
+          victims,
+          npc,
+          cast,
+          firing_attack,
+          motion_point,
+          attack_point,
+          now,
+          battle.attack_counter + 1
+        )
 
       {%{npc | battle: %{battle | attack_counter: battle.attack_counter + 1}}, hits}
     end
+  end
+
+  # per resolved victim: one hit event carrying the firing attack's effect
+  # entries. An empty volume is still a shot: the projectile releases along
+  # the cast's aim with no target — the client renders it flying past
+  # whoever dodged — it simply damages no one
+  defp swing_hits(
+         [],
+         npc,
+         cast,
+         _firing_attack,
+         _motion_point,
+         _attack_point,
+         now,
+         _attack_counter
+       ) do
+    if cast.magic_path_id > 0 do
+      [
+        %{
+          launch_only: true,
+          magic_path_id: cast.magic_path_id,
+          cast_uid: cast.cast_uid,
+          direction: cast.aim,
+          position: npc.position,
+          caster_object_id: npc.object_id,
+          server_tick: now
+        }
+      ]
+    else
+      []
+    end
+  end
+
+  defp swing_hits(
+         victims,
+         npc,
+         cast,
+         firing_attack,
+         motion_point,
+         attack_point,
+         now,
+         attack_counter
+       ) do
+    Enum.map(victims, fn victim ->
+      target_position = victim.position
+
+      {travel_ms, flight, velocity, look_at_type} =
+        projectile_flight(cast.magic_path_id, npc.position, target_position)
+
+      %{
+        character_id: victim.character_id,
+        caster_object_id: npc.object_id,
+        target_object_id: victim.object_id,
+        skill_id: cast.skill_id,
+        skill_level: cast.skill_level,
+        # the launch point and reach: the impact re-check runs against
+        # them when the projectile lands
+        position: npc.position,
+        range: cast.range,
+        direction: aim_direction(npc.position, target_position),
+        attack: get_in(npc.npc.metadata, [:stat, :stats, :physical_atk]) || 0,
+        rate: cast.rate,
+        magic_path_id: cast.magic_path_id,
+        look_at_type: look_at_type,
+        cast_uid: cast.cast_uid,
+        motion_point: motion_point,
+        attack_point: attack_point,
+        hit_skills: attack_hit_skills(firing_attack),
+        hit_effects: attack_hit_effects(firing_attack),
+        hit_effects_on_damage: attack_on_damage_effects(firing_attack),
+        travel_ms: travel_ms,
+        flight: flight,
+        velocity: velocity,
+        server_tick: now,
+        attack_counter: attack_counter
+      }
+    end)
   end
 
   # the hit event flows out through Npc.tick: the character manager computes

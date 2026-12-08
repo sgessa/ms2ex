@@ -209,7 +209,6 @@ defmodule Ms2ex.MobHitEffectsTest do
     Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_400 end)
 
     state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
-    npc = Map.fetch!(state.npcs, npc.object_id)
 
     # both players carry both effects: the stun for 2s and the tracked one
     buff_keys = Map.keys(state.buffs)
@@ -244,6 +243,95 @@ defmodule Ms2ex.MobHitEffectsTest do
                     <<0x48::little-16, 0::8, 901::little-32, _::little-32, 50_000_001::little-32,
                       _::binary>>},
                    200
+  end
+
+  test "a whiffed swing still releases the projectile without damage" do
+    {map_id, _xblock} = unique_map()
+
+    stub_metadata(%{
+      "skill:4001" => %{
+        levels: %{
+          "1" => %{
+            cooldown_time: 0.0,
+            motions: [
+              %{
+                motion_property: %{sequence_name: "Attack_01_A", sequence_speed: 1.0},
+                attacks: [
+                  wide_slam_attack(
+                    target_count: 50,
+                    range: %{
+                      type: 2,
+                      distance: 300.0,
+                      width: 0,
+                      end_width: 0,
+                      height: 650.0,
+                      rotate_z_degree: 0,
+                      range_offset_x: 0,
+                      range_offset_y: 0,
+                      range_offset_z: 0
+                    },
+                    magic_path_id: 95_008,
+                    skills: [stun_entry()]
+                  )
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "additional-effect:50000013_1" => stun_effect(),
+      "animation:testmob" => testmob_animation(),
+      "table:magicpath.xml" => %{
+        table: %{
+          entries: %{
+            "95008" => [%{velocity: 500.0, distance: 300.0, look_at_type: 1}]
+          }
+        }
+      }
+    })
+
+    metadata =
+      mob_metadata(
+        skill: [%{id: 4001, level: 1}],
+        stat: %{stats: %{health: 1000, physical_atk: 500}}
+      )
+
+    npc = mob_with_metadata(metadata, map_id: map_id)
+    npc = Battle.aggro(npc, %Ms2ex.Schema.Character{id: 1, object_id: 900}, 0)
+
+    # the player stands behind the mob: outside the volume, the seed flies
+    # anyway — along the cast's aim, with no target and no damage
+    topic = "whiff-launch-test"
+
+    state =
+      field_with_players_at([{-150, 0}])
+      |> Map.put(:topic, topic)
+      |> Map.put(:npcs, %{npc.object_id => npc})
+      |> Map.put(:buffs, %{})
+      |> Map.put(:local_id_counter, 0)
+
+    :ok = Phoenix.PubSub.subscribe(Ms2ex.PubSub, topic)
+
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_000 end)
+
+    Mimic.stub(Ms2ex.Managers.Character, :call, fn
+      id, msg -> raise("unexpected character call: #{inspect(id)} #{inspect(msg)}")
+    end)
+
+    state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
+    npc = Map.fetch!(state.npcs, npc.object_id)
+
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_400 end)
+
+    state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
+
+    # the launch record went out with no target (mode 0, target 0)
+    assert_receive {:push, <<0x3E::little-16, 0::8, _cast_uid::little-64, _::binary>>}, 200
+
+    # no damage packet, no impact scheduled, no buffs: nothing hit anyone
+    refute_receive {:push, <<0x3E::little-16, 1::8, _::binary>>}, 50
+    assert state.buffs == %{}
+    assert Map.get(state, :projectiles, %{}) == %{}
   end
 
   test "an on-hit entry whose condition wants a missing buff does not attach" do
