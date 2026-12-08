@@ -11,6 +11,13 @@ defmodule Ms2ex.Managers.Field.Npc.HitRange do
   # inside it takes the hit, up to the attack's target count. The volume is
   # anchored on the mob (a box or frustum projects along its facing, a
   # cylinder centers on it) and never re-orients after the cast starts
+  # is the position inside the volume as oriented (the cast re-faces the
+  # target, so the gate tests the volume along the direction to them)?
+  @spec covered?(Types.Coord.t(), map(), map() | nil, Types.Coord.t()) :: boolean()
+  def covered?(origin, rotation, range, position) do
+    inside?(origin, rotation, range, position)
+  end
+
   @spec resolve_victims(Types.FieldNpc.t(), map(), map() | nil) :: [map()]
   def resolve_victims(npc, field_state, attack) do
     range = get_in(attack || %{}, [:range]) || %{}

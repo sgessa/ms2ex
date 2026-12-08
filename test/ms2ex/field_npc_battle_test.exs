@@ -785,7 +785,7 @@ defmodule Ms2ex.FieldNpcBattleTest do
     assert npc.battle.cast.hit_at == 3_050
   end
 
-  test "a projectile hit defers its damage until the flight ends" do
+  test "a projectile hit resolves at the release keyframe and carries its splash cube" do
     {map_id, xblock} = unique_map()
 
     stub_metadata(%{
@@ -860,8 +860,9 @@ defmodule Ms2ex.FieldNpcBattleTest do
     {npc, _} = Battle.tick(npc, state, 100)
     {npc, _} = Battle.tick(npc, state, 200)
 
-    # the release keyframe resolves the hit carrying its flight time (250
-    # units at velocity 300); the field defers the damage by it
+    # the release keyframe resolves the hit; the damage applies in the
+    # same breath (the seed render is the client's, bound to the launch
+    # record's uid chain)
     {_npc, hits} = Battle.tick(npc, state, 750)
 
     # the hit carries only its splash effect skills (the explosion cube),
@@ -870,7 +871,6 @@ defmodule Ms2ex.FieldNpcBattleTest do
              %{
                character_id: 1,
                magic_path_id: 5065,
-               travel_ms: 8,
                hit_skills: [%{skill_id: 40_214_002, level: 1, delay_ms: 1500}]
              }
            ] = hits

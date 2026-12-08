@@ -383,12 +383,51 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
   # their skill list per their AI script (with per-node cooldowns and
   # move-distance approach steps) — pick among the npc's skills instead
   defp attack_or_stand(npc, battle, field_state, target_position, now) do
-    if now >= battle.next_attack_at and has_skill?(npc) and castable?(npc) do
+    if now >= battle.next_attack_at and has_skill?(npc) and castable?(npc) and
+         target_in_hit_volume?(npc, target_position) do
       npc = start_cast(npc, battle, field_state, target_position, now)
       # the swing starts immediately: resolve its hit when due
       cast_tick(npc, npc.battle, field_state, target_position, now)
     else
       {stand(npc, battle, target_position, now), []}
+    end
+  end
+
+  # the mob only swings when the shot will connect: the aggro target must
+  # stand inside the firing attack's hit volume as the cast will orient it
+  # (facing the target). The cast faces the target, so the lane always
+  # covers them — the gate enforces the reach and the height span
+  defp target_in_hit_volume?(npc, target_position) do
+    case attack_volume(npc) do
+      %{} = range ->
+        HitRange.covered?(
+          npc.position,
+          face_toward(npc.position, target_position, npc.rotation),
+          range,
+          target_position
+        )
+
+      _ ->
+        # the stand-in melee reach has no volume to test
+        true
+    end
+  end
+
+  # the firing attack's hit volume (the first damaging attack's range)
+  defp attack_volume(npc) do
+    case get_in(npc.npc.metadata, [:skill]) do
+      [%{id: skill_id, level: level} | _] ->
+        with %{levels: levels} <- Storage.Skills.get_meta(skill_id),
+             level_doc when is_map(level_doc) <- levels[to_string(level)],
+             {_index, _attack_index, attack} when is_map(attack) <-
+               swing_attack(level_doc) do
+          get_in(attack, [:range])
+        else
+          _ -> nil
+        end
+
+      _ ->
+        nil
     end
   end
 
@@ -588,38 +627,19 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
   end
 
   # per resolved victim: one hit event carrying the firing attack's effect
-  # entries. An empty volume is still a shot: the projectile releases along
-  # the cast's aim with no target — the client renders it flying past
-  # whoever dodged — it simply damages no one
+  # entries. An empty volume leaves nothing to release: the swing whiffs
+  # without a launch record (the client cannot render target-less seeds)
   defp swing_hits(
          [],
-         npc,
-         cast,
+         _npc,
+         _cast,
          _firing_attack,
-         motion_point,
-         attack_point,
-         now,
+         _motion_point,
+         _attack_point,
+         _now,
          _attack_counter
        ) do
-    if cast.magic_path_id > 0 do
-      [
-        %{
-          launch_only: true,
-          skill_id: cast.skill_id,
-          skill_level: cast.skill_level,
-          motion_point: motion_point,
-          attack_point: attack_point,
-          magic_path_id: cast.magic_path_id,
-          cast_uid: cast.cast_uid,
-          position: npc.position,
-          direction: cast.aim,
-          caster_object_id: npc.object_id,
-          server_tick: now
-        }
-      ]
-    else
-      []
-    end
+    []
   end
 
   defp swing_hits(
@@ -635,17 +655,12 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
     Enum.map(victims, fn victim ->
       target_position = victim.position
 
-      {travel_ms, flight, velocity, _look_at_type} =
-        projectile_flight(cast.magic_path_id, npc.position, target_position)
-
       %{
         character_id: victim.character_id,
         caster_object_id: npc.object_id,
         target_object_id: victim.object_id,
         skill_id: cast.skill_id,
         skill_level: cast.skill_level,
-        # the launch point and reach: the impact re-check runs against
-        # them when the projectile lands
         position: npc.position,
         range: cast.range,
         direction: aim_direction(npc.position, target_position),
@@ -659,9 +674,6 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
         hit_skills: attack_hit_skills(firing_attack),
         hit_effects: attack_hit_effects(firing_attack),
         hit_effects_on_damage: attack_on_damage_effects(firing_attack),
-        travel_ms: travel_ms,
-        flight: flight,
-        velocity: velocity,
         server_tick: now,
         attack_counter: attack_counter
       }
@@ -1210,38 +1222,6 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
       {hit_offset, total}
     else
       {trunc(@fallback_duration_ms * @hit_point_fraction), @fallback_duration_ms}
-    end
-  end
-
-  # the projectile's flight to the target: {travel time in ms, flight
-  # distance, velocity} from the first magic-path segment's velocity over
-  # the launch distance. {0, 0, 0} when the attack fires no projectile
-  # (melee swings, ground indicators) or the path carries no velocity —
-  # the hit then lands at the keyframe itself
-  defp projectile_flight(magic_path_id, from, to) do
-    segments =
-      if magic_path_id > 0 do
-        Storage.Table.MagicPaths.get(magic_path_id) || []
-      else
-        []
-      end
-
-    case segments do
-      [segment | _] when is_map(segment) ->
-        velocity = segment[:velocity]
-
-        if is_number(velocity) and velocity > 0 do
-          distance = :math.sqrt(square_distance(from, to))
-          flight = min(distance, segment[:distance] || distance)
-
-          {trunc(flight / velocity * 1000), flight, velocity * 1.0,
-           Map.fetch!(segment, :look_at_type)}
-        else
-          {0, 0, 0.0, 0}
-        end
-
-      _ ->
-        {0, 0, 0.0, 0}
     end
   end
 
