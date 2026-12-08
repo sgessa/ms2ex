@@ -304,7 +304,7 @@ defmodule Ms2ex.MobHitEffectsTest do
     topic = "whiff-launch-test"
 
     state =
-      field_with_players_at([{-150, 0}])
+      field_with_players_at([{0, 200}])
       |> Map.put(:topic, topic)
       |> Map.put(:npcs, %{npc.object_id => npc})
       |> Map.put(:buffs, %{})

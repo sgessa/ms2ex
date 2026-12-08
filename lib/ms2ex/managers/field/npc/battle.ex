@@ -596,8 +596,8 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
          npc,
          cast,
          _firing_attack,
-         _motion_point,
-         _attack_point,
+         motion_point,
+         attack_point,
          now,
          _attack_counter
        ) do
@@ -605,10 +605,14 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
       [
         %{
           launch_only: true,
+          skill_id: cast.skill_id,
+          skill_level: cast.skill_level,
+          motion_point: motion_point,
+          attack_point: attack_point,
           magic_path_id: cast.magic_path_id,
           cast_uid: cast.cast_uid,
-          direction: cast.aim,
           position: npc.position,
+          direction: cast.aim,
           caster_object_id: npc.object_id,
           server_tick: now
         }
