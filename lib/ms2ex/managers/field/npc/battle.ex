@@ -64,6 +64,9 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
   # a landed hit still requires the target to be within the attack range
   # (plus slack for movement between cast start and hit)
   @cast_range_slack 60
+  # record ids a cast reserves for its motion records; mob skills carry at
+  # most five motions
+  @cast_uid_stride 16
   # fastest a mob re-attacks after a cast finishes
   @min_attack_interval_ms 750
   # movement is integrated over at most this window; a long stall (process
@@ -466,7 +469,10 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
 
     rotation = face_toward(npc.position, target_position, npc.rotation)
 
-    cast_uid = npc.object_id * 0x1_0000_0000 + battle.attack_counter + 1
+    # each cast owns a block of record ids, one per motion (cast uid +
+    # motion point): consecutive casts never re-use an id an earlier
+    # motion record took
+    cast_uid = npc.object_id * 0x1_0000_0000 + (battle.attack_counter + 1) * @cast_uid_stride
 
     cast = %{
       skill_id: skill_id,
@@ -542,8 +548,9 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
 
     if now < cast.hit_at do
       # windup: the mob is committed to the swing — no re-facing and no
-      # control churn, or the broadcast restarts the swing's sequence
-      {npc, []}
+      # control churn, or the broadcast restarts the swing's sequence. The
+      # motions announced so far stay consumed: each is announced once
+      {%{npc | battle: battle}, []}
     else
       target_position = get_in(field_state, [:player_positions, battle.target_id, :position])
 
@@ -556,6 +563,8 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
 
       # the cooldown floor and the swing's playback both gate the next
       # swing: the mob never re-attacks while its attack animation plays
+      # TODO: a swing whose striking motion is not its last stops
+      # announcing motions here — the motions after the hit never play
       battle = %{
         battle
         | cast: nil,
@@ -1010,11 +1019,13 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
     end)
   end
 
-  # the attack the swing lands with: the first projectile-carrying attack
-  # (later motions often fire the actual shot while earlier ones are pure
-  # windups), falling back to the very first attack of the set. Each attack
-  # pairs with its motion index so the hit lands inside that motion's
-  # playback
+  # the attack the swing lands with: among the attacks that deal damage,
+  # the first projectile-carrying one (later motions often fire the actual
+  # shot while earlier ones are pure windups), else the first of them. A
+  # windup motion's own attack carries no damage (it only locks the target
+  # while the mob winds up) — landing the hit there would resolve the swing
+  # before its striking motion ever plays. Each attack pairs with its motion
+  # index so the hit lands inside that motion's playback
   defp swing_attack(level_doc) do
     attacks =
       level_doc
@@ -1029,9 +1040,18 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
         |> Enum.map(fn {attack, attack_index} -> {index, attack_index, attack} end)
       end)
 
-    Enum.find(attacks, fn {_index, _attack_index, attack} -> attack_magic_path_id(attack) > 0 end) ||
-      Enum.at(attacks, 0)
+    candidates =
+      case Enum.filter(attacks, fn {_index, _attack_index, attack} -> damaging?(attack) end) do
+        [] -> attacks
+        damaging -> damaging
+      end
+
+    Enum.find(candidates, fn {_index, _attack_index, attack} ->
+      attack_magic_path_id(attack) > 0
+    end) || Enum.at(candidates, 0)
   end
+
+  defp damaging?(attack), do: attack.damage.count > 0
 
   defp attack_point_name(attack) do
     case get_in(attack || %{}, [:point]) do

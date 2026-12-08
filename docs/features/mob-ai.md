@@ -99,10 +99,13 @@ model's rig is cancelled before it starts, rather than landing damage
 with no animation. Each motion's playback length (time divided by its
 `sequence_speed`; fixed 1s stand-in without animation timing) drives the
 swing's timing: the hit lands at the firing motion's keyframe and the
-mob stays occupied until the whole playback ends. The firing attack is the
-first projectile-carrying attack of the motion set (later motions often
-fire the actual shot while earlier ones are pure windups), falling back
-to the first attack; the hit lands at that attack's animation keyframe
+mob stays occupied until the whole playback ends. The firing attack is
+chosen among the attacks that deal damage (`damage.count > 0` — a windup
+motion's own attack carries none, and letting it resolve the swing would
+end the swing before its striking motion ever plays): the first
+projectile-carrying one of those (later motions often fire the actual
+shot while earlier ones are pure windups), else the first of them; the
+hit lands at that attack's animation keyframe
 (resolved from the attack's `point` name against the sequence's keyframe
 times, 40% of the motion's playback as the stand-in) and damage only
 applies when the target is still within that attack's range plus 60
@@ -139,7 +142,12 @@ indices alongside the skill id. One cast uid threads through the whole
 swing — the skill-use that starts it, the launch records, and the
 damage that resolves it — because the client pairs them by that id: a
 skill whose damage never carries its uid never closes and the actor
-stays locked in the skill (its idle and walk stop playing).
+stays locked in the skill (its idle and walk stop playing). Each later
+motion is announced once, at its boundary, under its own id (cast uid
+plus motion point) — the boundary stays consumed once announced, so the
+record never repeats. Every cast reserves a block of record ids, so the
+next cast's skill-use never reuses an id an earlier motion record took
+(the client drops a skill-use whose id it has already seen).
 
 When the firing attack carries a magic path, the hit reaches clients as
 a SkillDamage target record first (one packet per magic-path segment,
@@ -345,6 +353,10 @@ until the AI-tree runtime lands.
 - A firing motion's later attack points never fire: multi-hit flails
   (several attack points, each with its own rate) resolve only their
   first hit.
+- Motions after the hitting motion never announce: a swing whose
+  striking motion is not its last stops announcing at the hit, and the
+  windup motion's own attack never fires (retail fires it — no damage,
+  but it renders its projectile and applies its on-hit effects).
 - Melee swings land only on the aggro target; retail resolves every
   player standing in the firing attack's range cube (the attack's target
   count caps it).
