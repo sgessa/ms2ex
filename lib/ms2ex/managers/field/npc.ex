@@ -266,38 +266,7 @@ defmodule Ms2ex.Managers.Field.Npc do
     # simulates the flight and only lands a hit when the projectile's
     # flight actually reaches the victim, so sidestepping or outrunning
     # one dodges it. Melee swings and ground indicators stay instant.
-    state =
-      Enum.reduce(hits, state, fn hit, state ->
-        key = {hit.caster_object_id, hit.attack_counter}
-
-        cond do
-          hit.travel_ms > 0 and hit.look_at_type == 1 ->
-            state = broadcast_launch(state, hit, hit.target_object_id)
-            Process.send_after(self(), {:npc_projectile_impact, hit}, hit.travel_ms)
-            state
-
-          hit.travel_ms > 0 ->
-            state = broadcast_launch(state, hit, 0)
-
-            projectile = %{
-              hit: hit,
-              origin: hit.position,
-              direction: hit.direction,
-              velocity: hit.velocity,
-              max_distance: hit.flight,
-              traveled: 0.0,
-              victim_id: hit.character_id,
-              launched_at: now
-            }
-
-            projectiles = Map.put(Map.get(state, :projectiles, %{}), key, projectile)
-            Map.put(state, :projectiles, projectiles)
-
-          true ->
-            apply_hit(state, hit)
-            state
-        end
-      end)
+    state = apply_swing_hits(hits, state, now)
 
     # mobs that arrived home this tick healed: announce the new health
     # before their idle control lands
@@ -323,6 +292,51 @@ defmodule Ms2ex.Managers.Field.Npc do
 
     %{state | npcs: npcs}
     |> tick_mob_spawns()
+  end
+
+  # applies one swing's hits: melee swings land instantly, while projectile
+  # hits release a launch record and land by their flight mode — arrow
+  # shots carry their victim in the record (the client renders the arrow
+  # chasing onto them) and land when the flight timer elapses; every other
+  # shot releases with no target, so the client flies the seed straight
+  # along the record's direction and the field simulates the same line —
+  # sidestepping or outrunning one dodges it. A whiffed shot releases its
+  # record with no target and nothing to apply.
+  defp apply_swing_hits(hits, state, now) do
+    Enum.reduce(hits, state, fn hit, state ->
+      cond do
+        hit[:launch_only] ->
+          broadcast_launch(state, hit, 0)
+
+        hit.travel_ms > 0 and hit[:arrow_overlap] == true ->
+          state = broadcast_launch(state, hit, hit.target_object_id)
+          Process.send_after(self(), {:npc_projectile_impact, hit}, hit.travel_ms)
+          state
+
+        hit.travel_ms > 0 ->
+          state = broadcast_launch(state, hit, 0)
+
+          projectile = %{
+            hit: hit,
+            origin: hit.position,
+            direction: hit.direction,
+            velocity: hit.velocity,
+            max_distance: hit.flight,
+            traveled: 0.0,
+            victim_id: hit.character_id,
+            launched_at: now
+          }
+
+          # the cast uid identifies the swing: a repeat cast must not
+          # clobber a seed that is still in flight
+          key = {hit.caster_object_id, hit.cast_uid}
+          projectiles = Map.put(Map.get(state, :projectiles, %{}), key, projectile)
+          Map.put(state, :projectiles, projectiles)
+
+        true ->
+          apply_hit(state, hit)
+      end
+    end)
   end
 
   # Runs due spawn cycles for mob spawn points: every cycle fills the
@@ -684,7 +698,9 @@ defmodule Ms2ex.Managers.Field.Npc do
   # the damage application shared by the instant path and the projectile
   # impact: the character manager resolves the damage against its own
   # defenses (funneling death and the stat broadcast through the normal
-  # paths) and the field broadcasts the hit so every client sees the numbers
+  # paths) and the field broadcasts the hit so every client sees the numbers.
+  # the firing attack's effect entries ride the hit: splash entries detonate
+  # as cubes, the rest attach to their resolved target as buffs
   defp apply_hit(state, hit, landed_at \\ nil) do
     case Managers.Character.call(hit.character_id, {:mob_hit, hit}) do
       {:ok, applied} ->
@@ -697,6 +713,8 @@ defmodule Ms2ex.Managers.Field.Npc do
           |> stamp_position(landed_at)
 
         Managers.Field.broadcast(state.topic, Packets.SkillDamage.mob_hit(record))
+
+        state = apply_hit_effects(state, hit, applied)
 
         schedule_hit_skills(state, hit, landed_at)
 
@@ -714,10 +732,6 @@ defmodule Ms2ex.Managers.Field.Npc do
   # detonates after its splash delay (a thrown bomb's explosion cube goes
   # off a beat after impact). The landing point defaults to the victim's
   # live position — splash effects center on their targets
-  #
-  # TODO: only splash effect skills fire; on-hit entries without a splash
-  # (stuns, slows, knockbacks riding the attack's effect list) are
-  # dropped, as are effects keyed to the damage landing
   defp schedule_hit_skills(state, hit, landed_at) do
     skills = Map.get(hit, :hit_skills, [])
 
@@ -732,7 +746,167 @@ defmodule Ms2ex.Managers.Field.Npc do
         Process.send_after(self(), {:npc_skill_explosion, payload}, max(entry.delay_ms, 0))
       end)
     end
+
+    state
   end
+
+  # the firing attack's on-hit entries attach their effect to whoever the
+  # entry's skill target resolves to — the victim for hostile hits, the mob
+  # itself for on-hit self-buffs. Entries keyed to the damage landing fire
+  # only when the hit actually dealt damage
+  defp apply_hit_effects(state, hit, applied) do
+    state = apply_hit_effect_list(state, hit, Map.get(hit, :hit_effects, []), true)
+
+    dealt_damage? = Map.get(applied, :dmg, 0) > 0
+    apply_hit_effect_list(state, hit, Map.get(hit, :hit_effects_on_damage, []), dealt_damage?)
+  end
+
+  defp apply_hit_effect_list(state, hit, entries, dealt_damage?) do
+    Enum.reduce(entries, state, fn entry, state ->
+      if dealt_damage? and hit_condition_passes?(state, entry, hit) do
+        apply_hit_buff(state, hit, entry)
+      else
+        state
+      end
+    end)
+  end
+
+  defp apply_hit_buff(state, hit, entry) do
+    case hit_effect_owner(entry, hit) do
+      {:ok, owner} ->
+        {buff, state} =
+          Managers.Field.Buff.add_effect_buff_for(
+            entry[:id],
+            entry[:level],
+            hit_effect_caster(entry, hit),
+            owner,
+            state,
+            entry[:overlap_count]
+          )
+
+        # an effect the metadata does not define cannot attach — the buff
+        # manager already skipped it; the state fold is what matters
+        _ = buff
+        state
+
+      _ ->
+        state
+    end
+  end
+
+  # the effect's skill target resolves who carries the buff: none, owner
+  # and caster roles land on the mob; target and attacker roles land on the
+  # victim (the full character, so stat modifiers ride the normal path)
+  defp hit_effect_owner(entry, hit) do
+    case get_in(entry, [:condition, :skill_target]) do
+      role when role in [2, 5] -> Managers.Character.call(hit.character_id, :lookup)
+      role when role in [0, 1, 3] -> {:ok, %{object_id: hit.caster_object_id}}
+      other -> raise ArgumentError, "unsupported on-hit skill target: #{inspect(other)}"
+    end
+  end
+
+  # the skill owner resolves who the buff is attributed to
+  defp hit_effect_caster(entry, hit) do
+    case get_in(entry, [:condition, :skill_owner]) do
+      5 -> %{object_id: hit.target_object_id}
+      _role -> %{object_id: hit.caster_object_id}
+    end
+  end
+
+  # an entry's condition gates on buff presence for three roles: the owner
+  # role resolves through the skill target, the caster role through the
+  # skill owner, and the target role is always the victim. Only entries
+  # keyed to the default apply event (0) fire on a landed hit
+  defp hit_condition_passes?(state, entry, hit) do
+    condition = Map.fetch!(entry, :condition)
+    mob_object_id = hit.caster_object_id
+    victim_object_id = hit.target_object_id
+
+    owner_oid =
+      resolve_hit_target_role(get_in(condition, [:skill_target]), mob_object_id, victim_object_id)
+
+    caster_oid =
+      resolve_hit_owner_role(get_in(condition, [:skill_owner]), mob_object_id, victim_object_id)
+
+    check_sub_condition?(state, get_in(condition, [:owner]), owner_oid) and
+      check_sub_condition?(state, get_in(condition, [:caster]), caster_oid) and
+      check_sub_condition?(state, get_in(condition, [:target]), victim_object_id)
+  end
+
+  defp resolve_hit_target_role(0, mob_object_id, _victim_object_id), do: mob_object_id
+  defp resolve_hit_target_role(1, mob_object_id, _victim_object_id), do: mob_object_id
+  defp resolve_hit_target_role(2, _mob_object_id, victim_object_id), do: victim_object_id
+  defp resolve_hit_target_role(3, mob_object_id, _victim_object_id), do: mob_object_id
+  defp resolve_hit_target_role(5, _mob_object_id, victim_object_id), do: victim_object_id
+
+  defp resolve_hit_target_role(other, _mob_object_id, _victim_object_id),
+    do: raise(ArgumentError, "unsupported on-hit skill target: #{inspect(other)}")
+
+  defp resolve_hit_owner_role(5, _mob_object_id, victim_object_id), do: victim_object_id
+  defp resolve_hit_owner_role(_role, mob_object_id, _victim_object_id), do: mob_object_id
+
+  # only entries keyed to the default apply event fire on a landed hit
+  defp check_sub_condition?(state, sub, actor_object_id) do
+    (get_in(sub, [:event_type]) || 0) == 0 and
+      Enum.all?(get_in(sub, [:has_buff]) || [], &has_buff?(state, &1, actor_object_id)) and
+      Enum.all?(get_in(sub, [:has_not_buff]) || [], &lacks_buff?(state, &1, actor_object_id))
+  end
+
+  # a buff requirement passes when the actor carries a matching buff: same
+  # id, at the required level, attributed to someone when owned is set, and
+  # stacking per the compare against the required count (a count of 0 skips
+  # the stack check)
+  defp has_buff?(state, requirement, actor_object_id) do
+    buff_id = requirement[:id]
+    min_level = requirement[:level] || 0
+    owned? = requirement[:owned] == true
+    count = requirement[:count] || 0
+    compare = requirement[:compare]
+
+    Enum.any?(state.buffs, fn
+      {{owner_object_id, skill_id, _caster_object_id}, buff_object_id}
+      when owner_object_id == actor_object_id and skill_id == buff_id ->
+        matching_buff?(buff_object_id, min_level, owned?, count, compare)
+
+      _ ->
+        false
+    end)
+  end
+
+  defp matching_buff?(buff_object_id, min_level, owned?, count, compare) do
+    case Managers.Buff.fetch(buff_object_id) do
+      nil ->
+        false
+
+      buff ->
+        level = get_in(buff.skill, [:level]) || 0
+
+        level >= min_level and owned_ok?(buff, owned?) and
+          stacks_compare?(buff.stacks, count, compare)
+    end
+  end
+
+  defp owned_ok?(buff, owned?), do: not owned? or buff.owner.object_id != 0
+
+  defp lacks_buff?(state, buff_id, actor_object_id) do
+    not Enum.any?(state.buffs, fn
+      {{owner_object_id, skill_id, _caster_object_id}, _buff_object_id}
+      when owner_object_id == actor_object_id and skill_id == buff_id ->
+        true
+
+      _ ->
+        false
+    end)
+  end
+
+  defp stacks_compare?(_stacks, count, _compare) when count <= 0, do: true
+  defp stacks_compare?(stacks, count, 0), do: stacks == count
+  defp stacks_compare?(stacks, count, 1), do: stacks < count
+  defp stacks_compare?(stacks, count, 2), do: stacks <= count
+  defp stacks_compare?(stacks, count, 3), do: stacks > count
+  defp stacks_compare?(stacks, count, 4), do: stacks >= count
+  # an unrecognized compare imposes no constraint
+  defp stacks_compare?(_stacks, _count, _compare), do: true
 
   # resolves an on-hit effect skill's detonation: every player standing in
   # the skill's attack cube around the landing point takes its hit
@@ -757,6 +931,8 @@ defmodule Ms2ex.Managers.Field.Npc do
             rate: rate,
             position: center,
             hit_skills: [],
+            hit_effects: [],
+            hit_effects_on_damage: [],
             server_tick: Ms2ex.sync_ticks()
           })
         end
@@ -791,16 +967,12 @@ defmodule Ms2ex.Managers.Field.Npc do
   defp broadcast_launch(state, hit, target_id) do
     with id when is_integer(id) and id > 0 <- hit[:magic_path_id],
          segments when is_list(segments) <- Storage.Table.MagicPaths.get(id) || [] do
-      segments
-      |> Enum.with_index()
-      |> Enum.each(fn {_segment, index} ->
-        launch = Map.merge(hit, %{direction: launch_direction(hit.direction)})
+      launch = Map.merge(hit, %{direction: launch_direction(hit.direction)})
 
-        Managers.Field.broadcast(
-          state.topic,
-          Packets.SkillDamage.target(launch, index, target_id)
-        )
-      end)
+      # one release record per victim: the record's uid (2 + the victim's
+      # index) is the key the client files the seed's flight model under,
+      # and the damage record repeats the same pair to destroy it on hit
+      Managers.Field.broadcast(state.topic, Packets.SkillDamage.mob_target(launch, target_id))
     end
 
     state
@@ -813,11 +985,11 @@ defmodule Ms2ex.Managers.Field.Npc do
   def launch_direction(world_direction), do: world_direction
 
   @doc """
-  Applies an aimed (lookAtType 1) projectile's damage when its flight
-  time elapses: the client chases the shot onto its victim, so the damage
-  follows the timer. The shot lands while its victim is still on the
-  field, live-synced, and inside the firing attack's reach of the launch
-  point. (Fixed-line shots are simulated per tick instead — see
+  Applies an overlap shot's damage when its flight time elapses: the
+  client chases the shot onto its victim, so the damage follows the
+  timer. The shot lands while its victim is still on the field,
+  live-synced, and inside the firing attack's reach of the launch point.
+  (Fixed-line shots are simulated per tick instead — see
   advance_projectiles/2.)
   """
   def apply_projectile_impact(state, hit) do
@@ -837,7 +1009,7 @@ defmodule Ms2ex.Managers.Field.Npc do
     state
   end
 
-  @projectile_radius 150
+  @projectile_radius 40
   @max_flight_step_ms 200
 
   # straight-shot projectiles fly their fixed line: each tick advances the
@@ -851,6 +1023,7 @@ defmodule Ms2ex.Managers.Field.Npc do
     {kept, impacts} =
       Enum.flat_map_reduce(projectiles, [], fn {key, p}, impacts ->
         dt = (now - p.launched_at) |> max(0) |> min(@max_flight_step_ms)
+        prev = projectile_position(%{p | traveled: p.traveled})
         p = %{p | traveled: p.traveled + p.velocity * dt / 1000, launched_at: now}
 
         position = projectile_position(p)
@@ -862,7 +1035,8 @@ defmodule Ms2ex.Managers.Field.Npc do
             {[], impacts}
 
           match?(%Types.Coord{}, victim_position) and
-              distance_sq(position, victim_position) <= @projectile_radius * @projectile_radius ->
+              segment_distance_sq(prev, position, victim_position) <=
+                @projectile_radius * @projectile_radius ->
             # collision: the hit applies and the projectile despawns
             {[], [{p.hit, position} | impacts]}
 
@@ -895,6 +1069,30 @@ defmodule Ms2ex.Managers.Field.Npc do
       y: origin.y + direction.y * traveled,
       z: origin.z + direction.z * traveled
     }
+  end
+
+  # the squared distance from the victim to the segment the projectile
+  # just crossed: a fast seed covers up to 100 units per tick, so the
+  # collision tests the whole step — a point test would let it tunnel
+  # straight through a body between ticks
+  defp segment_distance_sq(%Types.Coord{x: ax, y: ay}, %Types.Coord{x: bx, y: by}, %Types.Coord{
+         x: px,
+         y: py
+       }) do
+    dx = bx - ax
+    dy = by - ay
+    length_squared = dx * dx + dy * dy
+
+    t =
+      if length_squared == 0 do
+        0
+      else
+        max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / length_squared))
+      end
+
+    ex = ax + t * dx
+    ey = ay + t * dy
+    (px - ex) * (px - ex) + (py - ey) * (py - ey)
   end
 
   defp distance_sq(%Types.Coord{} = a, %Types.Coord{} = b) do

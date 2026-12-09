@@ -16,7 +16,8 @@ started.
 - [Field manager](features/field-manager.md) — [Partial]
 - [Instanced maps](features/instanced-maps.md) — [Partial]
 - [Player death & revive](features/player-death-revive.md) — [Partial]
-- [Mob AI: aggro, chase & attack](features/mob-ai.md) — [Partial]
+- [Mob AI: aggro, chase & attack](features/mob-ai.md) — [Partial] (known issue: the client
+  intermittently drops released projectile records while the player moves)
 - [Damage pipeline](features/damage-pipeline.md) — [Partial]
 - [Mob spawn cycles](features/mob-spawn-cycles.md) — [Partial]
 

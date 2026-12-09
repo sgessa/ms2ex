@@ -1077,12 +1077,6 @@ defmodule Ms2ex.Managers.Field do
   def handle_info({:carry_finished, dummy}, state),
     do: {:noreply, __MODULE__.Npc.finish_carry(state, dummy)}
 
-  # a projectile's flight time elapsed: the shot lands on its victim if
-  # they are still inside its reach of the launch point
-  def handle_info({:npc_projectile_impact, hit}, state) do
-    {:noreply, Managers.Field.Npc.apply_projectile_impact(state, hit)}
-  end
-
   # an on-hit effect skill detonates where a swing landed: the explosion
   # cube damages every player standing inside it
   def handle_info({:npc_skill_explosion, payload}, state) do
@@ -1197,6 +1191,11 @@ defmodule Ms2ex.Managers.Field do
     else
       {:noreply, %{state | dispose_timer: nil}}
     end
+  end
+
+  def handle_info({:npc_projectile_impact, hit}, state) do
+    # an overlap shot's flight timer elapsed: land its damage on arrival
+    {:noreply, __MODULE__.Npc.apply_projectile_impact(state, hit)}
   end
 
   def handle_info(data, state) do

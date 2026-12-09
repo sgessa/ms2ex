@@ -1,9 +1,14 @@
 defmodule Ms2ex.Packets.SkillDamage do
+  @behaviour Ms2ex.Packets.Spec
+
   alias Ms2ex.Packets
+  alias Ms2ex.Packets.PacketReader
 
   import Packets.PacketWriter
 
   @modes %{target: 0x0, damage: 0x1, region: 0x5}
+
+  def commands, do: @modes
 
   # point attacks are resolved client-side: the caster reports each hit and
   # this relay shows everyone else the impact (chained records share one
@@ -68,7 +73,7 @@ defmodule Ms2ex.Packets.SkillDamage do
   # packet per magic-path segment, broadcast before the damage numbers; the
   # target record homes the projectile to the player when the attack's arrow
   # overlaps. Npc casts carry no cast uid and sit on motion/attack point 0
-  def target(hit, segment_index, target_id) do
+  def mob_target(hit, target_id) do
     __MODULE__
     |> build()
     |> put_byte(@modes.target)
@@ -84,7 +89,7 @@ defmodule Ms2ex.Packets.SkillDamage do
     |> put_int(hit.server_tick)
     |> put_byte(1)
     |> put_long(0)
-    |> put_long(2 + segment_index)
+    |> put_long(2 + (hit[:target_index] || 0))
     |> put_int(target_id)
     |> put_byte(0)
     |> put_byte(0)
@@ -149,8 +154,12 @@ defmodule Ms2ex.Packets.SkillDamage do
     __MODULE__
     |> build()
     |> put_byte(@modes.damage)
+    # the first two longs are the client's flight-model destroy key: the
+    # cast the release record named, and the release record's own uid —
+    # the pair the client filed the seed under, repeated here so its
+    # damage handler destroys the seed that dealt this hit
     |> put_long(hit[:cast_uid] || hit.caster_object_id * 0x1_0000_0000 + hit.attack_counter)
-    |> put_long(0)
+    |> put_long(2 + (hit[:target_index] || 0))
     |> put_int(hit.caster_object_id)
     |> put_int(hit.skill_id)
     |> put_short(hit.skill_level)
@@ -215,5 +224,79 @@ defmodule Ms2ex.Packets.SkillDamage do
         |> put_long(amount)
       end)
     end)
+  end
+
+  # wire layouts for the debug decoder: a release record's target list and
+  # a damage record's victim list repeat per entry, so both ride a reader
+  # fun that consumes the whole list in one field
+  def spec(0x0) do
+    [
+      cast_uid: :long,
+      owner_id: :int,
+      skill_id: :int,
+      skill_level: :short,
+      motion_point: :byte,
+      attack_point: :byte,
+      position: :short_coord,
+      direction: :coord,
+      animate: :bool,
+      server_tick: :int,
+      targets: &read_target_records/1
+    ]
+  end
+
+  def spec(0x1) do
+    [
+      skill_uid: :long,
+      target_uid: :long,
+      caster_id: :int,
+      skill_id: :int,
+      skill_level: :short,
+      motion_point: :byte,
+      attack_point: :byte,
+      position: :short_coord,
+      direction: :short_coord,
+      victims: &read_victim_records/1
+    ]
+  end
+
+  def spec(_command), do: []
+
+  defp read_target_records(packet) do
+    {count, packet} = PacketReader.get_byte(packet)
+
+    {records, packet} =
+      Enum.map_reduce(1..count//1, packet, fn _i, packet ->
+        {prev_uid, packet} = PacketReader.get_long(packet)
+        {uid, packet} = PacketReader.get_long(packet)
+        {target_id, packet} = PacketReader.get_int(packet)
+        {_unknown, packet} = PacketReader.get_byte(packet)
+        {index, packet} = PacketReader.get_byte(packet)
+
+        {%{prev_uid: prev_uid, uid: uid, target_id: target_id, index: index}, packet}
+      end)
+
+    {records, packet}
+  end
+
+  defp read_victim_records(packet) do
+    {count, packet} = PacketReader.get_byte(packet)
+
+    {records, packet} =
+      Enum.map_reduce(1..count//1, packet, fn _i, packet ->
+        {victim_id, packet} = PacketReader.get_int(packet)
+        {hit_count, packet} = PacketReader.get_byte(packet)
+
+        {hits, packet} =
+          Enum.map_reduce(1..hit_count//1, packet, fn _j, packet ->
+            {type, packet} = PacketReader.get_byte(packet)
+            {amount, packet} = PacketReader.get_long(packet)
+            {%{type: type, amount: amount}, packet}
+          end)
+
+        {%{victim_id: victim_id, hits: hits}, packet}
+      end)
+
+    {records, packet}
   end
 end
