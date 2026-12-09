@@ -18,7 +18,7 @@ defmodule Ms2ex.SkillDamagePacketTest do
   }
 
   test "the target record carries the caster, skill and homing target" do
-    bytes = Packets.SkillDamage.target(@hit, 0, 900)
+    bytes = Packets.SkillDamage.mob_target(@hit, 900)
 
     {_opcode, packet} = get_short(bytes)
     {mode, packet} = get_byte(packet)
@@ -150,8 +150,9 @@ defmodule Ms2ex.SkillDamagePacketTest do
     {uid, packet}
   end
 
-  test "a non-homing projectile carries a zero target id and indexes segments" do
-    bytes = Packets.SkillDamage.target(@hit, 2, 0)
+  test "a non-homing projectile carries a zero target id and a per-victim uid" do
+    hit = Map.put(@hit, :target_index, 2)
+    bytes = Packets.SkillDamage.mob_target(hit, 0)
 
     {_opcode, packet} = get_short(bytes)
     {_mode, packet} = get_byte(packet)
@@ -170,6 +171,9 @@ defmodule Ms2ex.SkillDamagePacketTest do
     {uid, packet} = get_long(packet)
     {target_id, _packet} = get_int(packet)
 
+    # the record's uid follows its victim: each victim of the swing files
+    # its own flight model, and the damage record repeats the uid to
+    # destroy the one that hit
     assert uid == 4
     assert target_id == 0
   end

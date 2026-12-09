@@ -169,12 +169,17 @@ next cast's skill-use never reuses an id an earlier motion record took
 (the client drops a skill-use whose id it has already seen).
 
 When the firing attack carries a magic path, the hit reaches clients as
-a SkillDamage target record first (one packet per magic-path segment,
-before the damage numbers): that is what spawns the projectile visual.
+a SkillDamage target record first (one record per victim, before the
+damage numbers): that is what spawns the projectile visual.
 The record's direction is the world unit shot direction toward the
 victim at release — the client derives the seed's whole flight from it:
 its aim point starts on that line (launch point plus direction over the
 path's distance), and the seed steers toward its aim point every frame.
+The record's uid (2 + the victim's index within the swing) is the key
+the client files the seed's flight model under; the damage record
+repeats the cast's uid and that record uid as its first two longs, which
+is the client's destroy key — that is what kills the seed when its hit
+lands instead of letting it fly on to the line's end.
 
 What the record's target id decides is whether that aim point keeps
 moving: a named target keeps re-aiming at that actor's live position

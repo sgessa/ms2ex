@@ -68,7 +68,7 @@ defmodule Ms2ex.Packets.SkillDamage do
   # packet per magic-path segment, broadcast before the damage numbers; the
   # target record homes the projectile to the player when the attack's arrow
   # overlaps. Npc casts carry no cast uid and sit on motion/attack point 0
-  def target(hit, segment_index, target_id) do
+  def mob_target(hit, target_id) do
     __MODULE__
     |> build()
     |> put_byte(@modes.target)
@@ -84,7 +84,7 @@ defmodule Ms2ex.Packets.SkillDamage do
     |> put_int(hit.server_tick)
     |> put_byte(1)
     |> put_long(0)
-    |> put_long(2 + segment_index)
+    |> put_long(2 + (hit[:target_index] || 0))
     |> put_int(target_id)
     |> put_byte(0)
     |> put_byte(0)
@@ -149,8 +149,12 @@ defmodule Ms2ex.Packets.SkillDamage do
     __MODULE__
     |> build()
     |> put_byte(@modes.damage)
+    # the first two longs are the client's flight-model destroy key: the
+    # cast the release record named, and the release record's own uid —
+    # the pair the client filed the seed under, repeated here so its
+    # damage handler destroys the seed that dealt this hit
     |> put_long(hit[:cast_uid] || hit.caster_object_id * 0x1_0000_0000 + hit.attack_counter)
-    |> put_long(0)
+    |> put_long(2 + (hit[:target_index] || 0))
     |> put_int(hit.caster_object_id)
     |> put_int(hit.skill_id)
     |> put_short(hit.skill_level)

@@ -671,7 +671,8 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
          now,
          attack_counter
        ) do
-    Enum.map(victims, fn victim ->
+    Enum.with_index(victims)
+    |> Enum.map(fn {victim, target_index} ->
       target_position = victim.position
 
       {travel_ms, flight, velocity, _look_at_type} =
@@ -679,6 +680,7 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
 
       %{
         character_id: victim.character_id,
+        target_index: target_index,
         caster_object_id: npc.object_id,
         target_object_id: victim.object_id,
         skill_id: cast.skill_id,

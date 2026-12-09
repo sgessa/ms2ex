@@ -473,7 +473,17 @@ defmodule Ms2ex.MobHitEffectsTest do
     state = Npc.tick(state)
 
     assert_receive :seed_landed, 200
-    assert_receive {:push, <<0x3E::little-16, 1::8, _::binary>>}, 200
+    assert_receive {:push, <<0x3E::little-16, 1::8, _::binary>> = damage_bytes}, 200
+
+    # the damage record carries the seed's destroy key — the cast's uid and
+    # the release record's uid — so the client kills the seed on hit
+    {_opcode, damage_bytes} = get_short(damage_bytes)
+    {_mode, damage_bytes} = get_byte(damage_bytes)
+    {damage_cast_uid, damage_bytes} = get_long(damage_bytes)
+    {damage_record_uid, _damage_bytes} = get_long(damage_bytes)
+
+    assert damage_cast_uid != 0
+    assert damage_record_uid == 2
     assert Map.get(state, :projectiles, %{}) == %{}
   end
 

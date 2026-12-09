@@ -967,16 +967,12 @@ defmodule Ms2ex.Managers.Field.Npc do
   defp broadcast_launch(state, hit, target_id) do
     with id when is_integer(id) and id > 0 <- hit[:magic_path_id],
          segments when is_list(segments) <- Storage.Table.MagicPaths.get(id) || [] do
-      segments
-      |> Enum.with_index()
-      |> Enum.each(fn {_segment, index} ->
-        launch = Map.merge(hit, %{direction: launch_direction(hit.direction)})
+      launch = Map.merge(hit, %{direction: launch_direction(hit.direction)})
 
-        Managers.Field.broadcast(
-          state.topic,
-          Packets.SkillDamage.target(launch, index, target_id)
-        )
-      end)
+      # one release record per victim: the record's uid (2 + the victim's
+      # index) is the key the client files the seed's flight model under,
+      # and the damage record repeats the same pair to destroy it on hit
+      Managers.Field.broadcast(state.topic, Packets.SkillDamage.mob_target(launch, target_id))
     end
 
     state
