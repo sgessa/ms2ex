@@ -12,7 +12,7 @@
 
     <link rel="stylesheet" href="dist/html-elixir-NHQLCD6Y.css" />
 
-    <script defer src="dist/sidebar_items-6CC035C4.js"></script>
+    <script defer src="dist/sidebar_items-BAF5AB29.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-Y2MUTVIN.js"></script>
 
@@ -133,6 +133,18 @@ MS2EX
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#condition/2" data-no-tooltip="" translate="no">condition(arg1, id)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The talk-gating condition of a state, <code class="inline">nil</code> when the state is unrestricted:
+a script without condition rows carries no <code class="inline">conditions</code> block, and the
+block lists only the gated states (keyed like the states).</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#get_meta/1" data-no-tooltip="" translate="no">get_meta(id)</a>
 
       </div>
@@ -147,6 +159,16 @@ MS2EX
 
         <div class="summary-synopsis"><p>Finds the first state in <code class="inline">lower_bound..upper_bound</code> (matching the quest
 script state-id convention: 100s accept, 200s progress, 300s complete).</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#state/2" data-no-tooltip="" translate="no">state(arg1, id)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Looks up a script state by id (state keys are stringified ids).</p></div>
 
     </div>
 
@@ -183,6 +205,36 @@ script state-id convention: 100s accept, 200s progress, 300s complete).</p></div
     </h2>
 
     <div class="functions-list">
+<section class="detail" id="condition/2">
+
+  <div class="detail-header">
+    <a href="#condition/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">condition(arg1, id)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/storage/scripts.ex#L65" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> condition(<a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">map</a>() | nil, <a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">integer</a>()) :: <a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">map</a>() | nil</pre>
+
+      </div>
+
+<p>The talk-gating condition of a state, <code class="inline">nil</code> when the state is unrestricted:
+a script without condition rows carries no <code class="inline">conditions</code> block, and the
+block lists only the gated states (keyed like the states).</p>
+  </section>
+</section>
 <section class="detail" id="get_meta/1">
 
   <div class="detail-header">
@@ -240,6 +292,34 @@ script state-id convention: 100s accept, 200s progress, 300s complete).</p></div
 script state-id convention: 100s accept, 200s progress, 300s complete).</p>
   </section>
 </section>
+<section class="detail" id="state/2">
+
+  <div class="detail-header">
+    <a href="#state/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">state(arg1, id)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/storage/scripts.ex#L53" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> state(<a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">map</a>() | nil, <a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">integer</a>()) :: <a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">map</a>() | nil</pre>
+
+      </div>
+
+<p>Looks up a script state by id (state keys are stringified ids).</p>
+  </section>
+</section>
 <section class="detail" id="states/1">
 
   <div class="detail-header">
@@ -250,7 +330,7 @@ script state-id convention: 100s accept, 200s progress, 300s complete).</p>
       <h1 class="signature" translate="no">states(script)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/storage/scripts.ex#L52" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/storage/scripts.ex#L72" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 

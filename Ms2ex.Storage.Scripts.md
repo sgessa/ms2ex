@@ -5,6 +5,16 @@ NPC / quest talk-script metadata lookups (`script:<id>` documents).
 
 NPC scripts are keyed by npc id, quest scripts by quest id.
 
+# `condition`
+
+```elixir
+@spec condition(map() | nil, integer()) :: map() | nil
+```
+
+The talk-gating condition of a state, `nil` when the state is unrestricted:
+a script without condition rows carries no `conditions` block, and the
+block lists only the gated states (keyed like the states).
+
 # `get_meta`
 
 ```elixir
@@ -19,6 +29,14 @@ NPC scripts are keyed by npc id, quest scripts by quest id.
 
 Finds the first state in `lower_bound..upper_bound` (matching the quest
 script state-id convention: 100s accept, 200s progress, 300s complete).
+
+# `state`
+
+```elixir
+@spec state(map() | nil, integer()) :: map() | nil
+```
+
+Looks up a script state by id (state keys are stringified ids).
 
 # `states`
 

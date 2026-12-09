@@ -259,6 +259,7 @@ Ms2ex.Net.Router.md
 Ms2ex.Net.SenderSession.md
 Ms2ex.Net.Session.md
 Ms2ex.Net.Utils.md
+Ms2ex.NpcDialogue.md
 Ms2ex.Packets.Achievement.md
 Ms2ex.Packets.AddPortal.md
 Ms2ex.Packets.BadgeEquip.md
@@ -432,6 +433,7 @@ Ms2ex.Schema.Skill.md
 Ms2ex.Schema.SkillTab.md
 Ms2ex.Schema.UgcResource.md
 Ms2ex.Schema.Wallet.md
+Ms2ex.ScriptConditions.md
 Ms2ex.Storage.Achievements.md
 Ms2ex.Storage.Animations.md
 Ms2ex.Storage.Items.md

@@ -14,6 +14,14 @@ All health writes funnel through `Character.Stats.set`, which calls
 
 # `instant_revive`
 
+# `penalty_active?`
+
+```elixir
+@spec penalty_active?(Ms2ex.Schema.Character.t()) :: boolean()
+```
+
+Whether the character is still inside its death penalty window.
+
 # `revival_meso_cost`
 
 # `revive`
