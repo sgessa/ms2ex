@@ -172,28 +172,30 @@ When the firing attack carries a magic path, the hit reaches clients as
 a SkillDamage target record first (one packet per magic-path segment,
 before the damage numbers): that is what spawns the projectile visual.
 The record's direction is the world unit shot direction toward the
-victim at release.
+victim at release — the client derives the seed's whole flight from it:
+its aim point starts on that line (launch point plus direction over the
+path's distance), and the seed steers toward its aim point every frame.
 
-How the client flies (and aims) the projectile comes from the magic
-path's lookAtType, which decides the record's target id and how damage
-resolves:
+What the record's target id decides is whether that aim point keeps
+moving: a named target keeps re-aiming at that actor's live position
+while the path's traceTargetDuration lets it (an absent value traces
+indefinitely), and a zero target leaves the aim point frozen on the
+launch line — a straight, dodgeable shot. The path's lookAtType only
+pitches the projectile model, never the steering.
 
-- lookAtType 1 (aimed shots, ~17% of segments) fly at — and chase — the
-  actor named in the record's target id: the record carries the victim,
-  and the damage applies when the flight time (segment velocity over the
-  launch distance) elapses — the field lands the impact when it arrives,
-  whiffed only if the victim left the field
-  or the attack's reach. Without the victim id these paths have no aim
-  source at all and fly a fixed off-target line.
-- lookAtType 0/2 (fixed-line shots, the majority) are fire-and-forget:
-  the record's target id stays zero and the field simulates the flight
-  per tick along the fixed launch line. The damage lands only when the
-  flight actually reaches the victim's live position (impact radius
-  40, tested against the whole movement step so fast shots cannot tunnel
-  through a body between ticks), so sidestepping the line dodges the
-  shot; a flight that covers
-  its max distance without colliding despawns harmlessly — but still
-  detonates its on-hit effects where it lands.
+ms2ex releases every shot unanchored except arrows: an attack whose
+`arrow.overlap` is set carries its victim in the record (the client
+renders the arrow chasing onto them) and its damage lands when the
+flight timer elapses — the field lands the impact when it arrives,
+whiffed only if the victim left the field or the attack's reach.
+Every other shot releases with target zero and the field simulates the
+flight per tick along the record's launch line. The damage lands only
+when the flight actually reaches the victim's live position (impact
+radius 40, tested against the whole movement step so fast shots cannot
+tunnel through a body between ticks), so sidestepping the line dodges
+the shot; a flight that covers
+its max distance without colliding despawns harmlessly — but still
+detonates its on-hit effects where it lands.
 
 Some attacks carry no direct damage at all (rate 0) and deliver it
 through on-hit effect skills instead: the goblin's thrown bomb flies as

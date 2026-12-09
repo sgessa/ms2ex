@@ -295,19 +295,20 @@ defmodule Ms2ex.Managers.Field.Npc do
   end
 
   # applies one swing's hits: melee swings land instantly, while projectile
-  # hits release a launch record and land by their flight mode — aimed
-  # shots (the path steers them onto their victim) carry the victim in the
-  # record and land when the flight timer elapses; fixed-line shots release
-  # with no target and the field simulates the same line, so sidestepping
-  # or outrunning one dodges it. A whiffed shot releases its record with no
-  # target and nothing to apply.
+  # hits release a launch record and land by their flight mode — arrow
+  # shots carry their victim in the record (the client renders the arrow
+  # chasing onto them) and land when the flight timer elapses; every other
+  # shot releases with no target, so the client flies the seed straight
+  # along the record's direction and the field simulates the same line —
+  # sidestepping or outrunning one dodges it. A whiffed shot releases its
+  # record with no target and nothing to apply.
   defp apply_swing_hits(hits, state, now) do
     Enum.reduce(hits, state, fn hit, state ->
       cond do
         hit[:launch_only] ->
           broadcast_launch(state, hit, 0)
 
-        hit.travel_ms > 0 and hit.look_at_type == 1 ->
+        hit.travel_ms > 0 and hit[:arrow_overlap] == true ->
           state = broadcast_launch(state, hit, hit.target_object_id)
           Process.send_after(self(), {:npc_projectile_impact, hit}, hit.travel_ms)
           state

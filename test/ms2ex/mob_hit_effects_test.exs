@@ -366,7 +366,7 @@ defmodule Ms2ex.MobHitEffectsTest do
     assert Map.get(state, :projectiles, %{}) == %{}
   end
 
-  test "an aimed seed renders anchored to its victim and lands when the flight elapses" do
+  test "a released seed flies its line and lands when the flight reaches the victim" do
     {map_id, _xblock} = unique_map()
 
     stub_metadata(%{
@@ -437,7 +437,127 @@ defmodule Ms2ex.MobHitEffectsTest do
     state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
     npc = Map.fetch!(state.npcs, npc.object_id)
 
-    # the launch record carries its victim so the client renders the seed
+    # the launch record carries the shot's direction and no target: the
+    # client flies the seed straight along it
+    assert_receive {:push, <<0x3E::little-16, _::binary>> = launch_bytes}, 200
+
+    import Ms2ex.Packets.PacketReader
+
+    {_opcode, launch_bytes} = get_short(launch_bytes)
+    {_mode, launch_bytes} = get_byte(launch_bytes)
+    {cast_uid, launch_bytes} = get_long(launch_bytes)
+    {_caster_id, launch_bytes} = get_int(launch_bytes)
+    {_skill_id, launch_bytes} = get_int(launch_bytes)
+    {_skill_level, launch_bytes} = get_short(launch_bytes)
+    {_motion_point, launch_bytes} = get_byte(launch_bytes)
+    {_attack_point, launch_bytes} = get_byte(launch_bytes)
+    {_position, launch_bytes} = get_short_coord(launch_bytes)
+    {_direction, launch_bytes} = get_coord(launch_bytes)
+    {_animate, launch_bytes} = get_bool(launch_bytes)
+    {_server_tick, launch_bytes} = get_int(launch_bytes)
+    {target_count, launch_bytes} = get_byte(launch_bytes)
+    {_prev_uid, launch_bytes} = get_long(launch_bytes)
+    {_uid, launch_bytes} = get_long(launch_bytes)
+    {target_id, _launch_bytes} = get_int(launch_bytes)
+
+    assert target_count == 1
+    assert target_id == 0
+    assert cast_uid != 0
+
+    # the field simulates the same line: the seed reaches the standing
+    # victim and the damage lands
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_600 end)
+    state = Npc.tick(state)
+
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_800 end)
+    state = Npc.tick(state)
+
+    assert_receive :seed_landed, 200
+    assert_receive {:push, <<0x3E::little-16, 1::8, _::binary>>}, 200
+    assert Map.get(state, :projectiles, %{}) == %{}
+  end
+
+  test "a target that moves through the windup still gets a released seed" do
+    {map_id, _xblock} = unique_map()
+
+    stub_metadata(%{
+      "skill:4001" => %{
+        levels: %{
+          "1" => %{
+            cooldown_time: 0.0,
+            motions: [
+              %{
+                motion_property: %{sequence_name: "Attack_01_A", sequence_speed: 1.0},
+                attacks: [seed_attack()]
+              }
+            ]
+          }
+        }
+      },
+      "animation:testmob" => testmob_animation(),
+      "table:magicpath.xml" => %{
+        table: %{
+          entries: %{
+            "95008" => [%{velocity: 500.0, distance: 300.0, look_at_type: 1}]
+          }
+        }
+      }
+    })
+
+    metadata =
+      mob_metadata(
+        skill: [%{id: 4001, level: 1}],
+        stat: %{stats: %{health: 1000, physical_atk: 500}}
+      )
+
+    npc = mob_with_metadata(metadata, map_id: map_id)
+    npc = Battle.aggro(npc, %Ms2ex.Schema.Character{id: 1, object_id: 900}, 0)
+
+    topic = "windup-move-test"
+
+    state =
+      field_with_players_at([{150, 0}])
+      |> Map.put(:topic, topic)
+      |> Map.put(:npcs, %{npc.object_id => npc})
+      |> Map.put(:buffs, %{})
+      |> Map.put(:local_id_counter, 0)
+
+    :ok = Phoenix.PubSub.subscribe(Ms2ex.PubSub, topic)
+
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_000 end)
+
+    Mimic.stub(Ms2ex.Managers.Character, :call, fn
+      1, {:mob_hit, _hit} ->
+        send(self(), :seed_landed)
+        {:ok, %{dmg: 500}}
+
+      1, :lookup ->
+        {:ok, %Ms2ex.Schema.Character{id: 1, object_id: 900}}
+
+      _id, {:compute_buff_status, _status} ->
+        %{}
+
+      id, msg ->
+        raise("unexpected character call: #{inspect(id)} #{inspect(msg)}")
+    end)
+
+    state = Npc.tick(state)
+
+    # the target circles the mob through the windup: same distance, new
+    # direction — the swing's volume follows the caster's turn, so the
+    # release still resolves them as a victim and the seed flies at the
+    # line toward their new position
+    moved =
+      put_in(
+        state,
+        [:player_positions, 1, :position],
+        %Types.Coord{x: 0, y: 150, z: 0.0}
+      )
+
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_400 end)
+    state = Npc.tick(moved)
+
+    # a victim-resolved record went out (not a whiff's bare release)
     assert_receive {:push, <<0x3E::little-16, _::binary>> = launch_bytes}, 200
 
     import Ms2ex.Packets.PacketReader
@@ -454,21 +574,19 @@ defmodule Ms2ex.MobHitEffectsTest do
     {_direction, launch_bytes} = get_coord(launch_bytes)
     {_animate, launch_bytes} = get_bool(launch_bytes)
     {_server_tick, launch_bytes} = get_int(launch_bytes)
-    {target_count, launch_bytes} = get_byte(launch_bytes)
-    {_prev_uid, launch_bytes} = get_long(launch_bytes)
-    {_uid, launch_bytes} = get_long(launch_bytes)
-    {target_id, _launch_bytes} = get_int(launch_bytes)
+    {target_count, _launch_bytes} = get_byte(launch_bytes)
 
     assert target_count == 1
-    assert target_id == 900
+    assert map_size(Map.get(state, :projectiles, %{})) == 1
 
-    # the flight timer elapses: the field's impact handler lands the hit
-    # on the victim it finds still on the field and within reach
-    assert_receive {:npc_projectile_impact, hit}, 600
-    state = Npc.apply_projectile_impact(state, hit)
+    # the simulated line reaches the moved victim and the damage lands
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_600 end)
+    state = Npc.tick(state)
+
+    Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_800 end)
+    state = Npc.tick(state)
 
     assert_receive :seed_landed, 200
-    assert_receive {:push, <<0x3E::little-16, 1::8, _::binary>>}, 200
     assert Map.get(state, :projectiles, %{}) == %{}
   end
 

@@ -674,7 +674,7 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
     Enum.map(victims, fn victim ->
       target_position = victim.position
 
-      {travel_ms, flight, velocity, look_at_type} =
+      {travel_ms, flight, velocity, _look_at_type} =
         projectile_flight(cast.magic_path_id, npc.position, target_position)
 
       %{
@@ -691,7 +691,6 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
         attack: get_in(npc.npc.metadata, [:stat, :stats, :physical_atk]) || 0,
         rate: cast.rate,
         magic_path_id: cast.magic_path_id,
-        look_at_type: look_at_type,
         arrow_overlap: attack_arrow_overlap(firing_attack),
         cast_uid: cast.cast_uid,
         motion_point: motion_point,
