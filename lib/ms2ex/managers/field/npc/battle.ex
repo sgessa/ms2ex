@@ -64,7 +64,6 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
   @hit_point_fraction 0.4
   # record ids a cast reserves for its motion records; mob skills carry at
   # most five motions
-  @cast_uid_stride 16
   # fastest a mob re-attacks after a cast finishes
   @min_attack_interval_ms 750
   # movement is integrated over at most this window; a long stall (process
@@ -502,9 +501,11 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
     rotation = face_toward(npc.position, target_position, npc.rotation)
 
     # each cast owns a block of record ids, one per motion (cast uid +
-    # motion point): consecutive casts never re-use an id an earlier
-    # motion record took
-    cast_uid = npc.object_id * 0x1_0000_0000 + (battle.attack_counter + 1) * @cast_uid_stride
+    # motion point). The base is the mob's id plus the cast's tick: a mob's
+    # casts sit at least a cooldown apart, so the ids never repeat — not
+    # across re-engagements either, which reset any counter the battle
+    # carries (the client drops records whose id it has already seen)
+    cast_uid = npc.object_id * 0x1_0000_0000 + rem(now, 0x1_0000_0000)
 
     cast = %{
       skill_id: skill_id,
