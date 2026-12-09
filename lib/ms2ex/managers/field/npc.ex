@@ -1,6 +1,4 @@
 defmodule Ms2ex.Managers.Field.Npc do
-  require Logger
-
   alias Ms2ex.Context
   alias Ms2ex.Managers
   alias Ms2ex.Net
@@ -970,16 +968,6 @@ defmodule Ms2ex.Managers.Field.Npc do
     with id when is_integer(id) and id > 0 <- hit[:magic_path_id],
          segments when is_list(segments) <- Storage.Table.MagicPaths.get(id) || [] do
       launch = Map.merge(hit, %{direction: launch_direction(hit.direction)})
-
-      # the release-context trace: where the swing's aim put the victim when
-      # the record left, next to the record the wire spec decodes
-      Logger.debug(
-        "[Npc] seed release cast=#{hit[:cast_uid]} record_uid=#{2 + (hit[:target_index] || 0)} " <>
-          "target=#{target_id} victim_at=" <>
-          inspect(get_in(state, [:player_positions, hit[:character_id], :position]), limit: 4) <>
-          " aim=#{inspect(launch.direction, limit: 3)} tick=#{launch.server_tick} " <>
-          "travel_ms=#{launch[:travel_ms]}"
-      )
 
       # one release record per victim: the record's uid (2 + the victim's
       # index) is the key the client files the seed's flight model under,

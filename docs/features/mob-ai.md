@@ -164,9 +164,10 @@ skill whose damage never carries its uid never closes and the actor
 stays locked in the skill (its idle and walk stop playing). Each later
 motion is announced once, at its boundary, under its own id (cast uid
 plus motion point) — the boundary stays consumed once announced, so the
-record never repeats. Every cast reserves a block of record ids, so the
-next cast's skill-use never reuses an id an earlier motion record took
-(the client drops a skill-use whose id it has already seen).
+record never repeats. A cast's record ids derive from the mob's id plus
+the cast's tick, so they never repeat across re-engagements either —
+the counter a battle carries resets on every re-engage, and the client
+drops a skill-use whose id it has already seen.
 
 When the firing attack carries a magic path, the hit reaches clients as
 a SkillDamage target record first (one record per victim, before the
@@ -179,7 +180,12 @@ The record's uid (2 + the victim's index within the swing) is the key
 the client files the seed's flight model under; the damage record
 repeats the cast's uid and that record uid as its first two longs, which
 is the client's destroy key — that is what kills the seed when its hit
-lands instead of letting it fly on to the line's end.
+lands instead of letting it fly on to the line's end. The record's tick
+anchors at the cast's start, like the skill-use's: the client gates a
+seed's first frame on its own clock reaching that tick, so a
+resolve-time tick leaves the seed waiting whenever the client-server
+clock sync lag beats the packet's transit — the windup's whole span is
+the margin.
 
 What the record's target id decides is whether that aim point keeps
 moving: a named target keeps re-aiming at that actor's live position
@@ -376,6 +382,14 @@ until the AI-tree runtime lands.
 
 ## Known gaps
 
+- The client sometimes does not render a released seed while the local
+  player moves: the records are byte-identical to the ones that render
+  (verified with decoded wire logs — every swing's release goes out with
+  a unique cast id, per-victim record uid, sane aim, cast-anchored tick),
+  the drop is movement-correlated (a standing player sees every seed),
+  and flat terrain rules out the client's terrain raycast. The remaining
+  unknown lives inside the client's spawn chain — the next step is
+  instrumenting its target-record handler and magic spawn path.
 - Attack cadence is the flat 750ms cooldown floor plus the swing's
   playback; retail paces swings through the mob's AI script — per-node
   cooldowns of seconds and post-attack standbys (e.g. the "A Simple Job"

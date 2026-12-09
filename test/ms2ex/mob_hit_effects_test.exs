@@ -435,7 +435,6 @@ defmodule Ms2ex.MobHitEffectsTest do
 
     Mimic.stub(Ms2ex, :sync_ticks, fn -> 1_000_400 end)
     state = Npc.tick(%{state | npcs: %{npc.object_id => npc}})
-    npc = Map.fetch!(state.npcs, npc.object_id)
 
     # the launch record carries the shot's direction and no target: the
     # client flies the seed straight along it
@@ -989,13 +988,13 @@ defmodule Ms2ex.MobHitEffectsTest do
     )
   end
 
-  defp mob_with_metadata(metadata, overrides \\ []) do
+  defp mob_with_metadata(metadata, overrides) do
     overrides
     |> Keyword.put(:npc, Types.Npc.new(%{id: 22_000_000, metadata: metadata}))
     |> mob()
   end
 
-  defp mob(overrides \\ []) do
+  defp mob(overrides) do
     metadata = mob_metadata()
 
     base = %{

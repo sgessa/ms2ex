@@ -7,9 +7,7 @@ defmodule Ms2ex.FieldNpcBattleTest do
   @open File.read!("test/fixtures/navmesh/open.mset")
   @islands File.read!("test/fixtures/navmesh/islands.mset")
 
-  alias Ms2ex.Managers
   alias Ms2ex.Managers.Field.Npc.Battle
-  alias Ms2ex.Managers.Field.Npc
   alias Ms2ex.Types
 
   @sight 500
