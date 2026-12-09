@@ -979,7 +979,9 @@ defmodule Ms2ex.FieldNpcBattleTest do
 
     {_npc, hits} = Battle.tick(npc, state, 1_050)
 
-    assert [%{magic_path_id: 5065, server_tick: 1_050, motion_point: 1}] = hits
+    # the release record's tick anchors at the cast's start, not the
+    # resolve: the windup's span is the client clock's margin
+    assert [%{magic_path_id: 5065, server_tick: 100, motion_point: 1}] = hits
   end
 
   test "a swing lands with its striking motion, not the damageless windup" do

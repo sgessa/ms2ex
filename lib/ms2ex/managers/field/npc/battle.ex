@@ -638,7 +638,7 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
          _firing_attack,
          motion_point,
          attack_point,
-         now,
+         _now,
          _attack_counter
        ) do
     if cast.magic_path_id > 0 do
@@ -654,7 +654,12 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
           position: npc.position,
           direction: cast.aim,
           caster_object_id: npc.object_id,
-          server_tick: now
+          # the release record's tick anchors the projectile's timeline at
+          # the cast's start: the client gates the seed's first frame on
+          # its own clock reaching this tick, so the windup's whole span
+          # becomes the clock-sync margin — a resolve-time tick left the
+          # seed waiting whenever the sync lag beat the network transit
+          server_tick: cast.started_at
         }
       ]
     else
@@ -669,7 +674,7 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
          firing_attack,
          motion_point,
          attack_point,
-         now,
+         _now,
          attack_counter
        ) do
     Enum.with_index(victims)
@@ -704,7 +709,10 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
         travel_ms: travel_ms,
         flight: flight,
         velocity: velocity,
-        server_tick: now,
+        # the release record's tick anchors at the cast's start — the
+        # client gates the seed's first frame on its own clock reaching
+        # this tick, and the windup's span is the margin
+        server_tick: cast.started_at,
         attack_counter: attack_counter
       }
     end)
