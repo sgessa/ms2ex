@@ -6,6 +6,8 @@ defmodule Ms2ex.Packets.NpcTalk do
   dialogue text from its own script data for that state id + index.
   """
 
+  @behaviour Ms2ex.Packets.Spec
+
   import Ms2ex.Packets.PacketWriter
 
   @close 0x00
@@ -20,6 +22,7 @@ defmodule Ms2ex.Packets.NpcTalk do
   # NpcTalkButton values
   @button_none 0x00
   @button_close 0x03
+  @button_next 0x04
   @button_selectable_talk 0x05
   @button_quest_accept 0x06
   @button_quest_complete 0x07
@@ -36,7 +39,7 @@ defmodule Ms2ex.Packets.NpcTalk do
   # The npc kind resolves dialogue buttons for states that don't carry an
   # explicit one (vendor/storage npcs close instead of offering a selection)
   def respond(object_id, talk_type, state, kind \\ nil) do
-    {state_id, index, button} = dialogue(state, talk_type, kind)
+    {state_id, index, button} = dialogue(state, 0, talk_type, kind)
 
     __MODULE__
     |> build()
@@ -48,9 +51,11 @@ defmodule Ms2ex.Packets.NpcTalk do
     |> put_int(button)
   end
 
-  # Continue(talkType, questId, dialogue): re-enters the talk for a quest
-  def continue(talk_type, quest_id, state) do
-    {state_id, index, button} = dialogue(state, talk_type, nil)
+  # Continue(talkType, questId, dialogue): advances a talk to a script page
+  # (the next page of a state, a state picked through a distractor, or the
+  # first page of a quest/talk script entered from the choice menu)
+  def continue(talk_type, quest_id, state, index \\ 0) do
+    {state_id, index, button} = dialogue(state, index, talk_type, nil)
 
     __MODULE__
     |> build()
@@ -72,39 +77,53 @@ defmodule Ms2ex.Packets.NpcTalk do
     |> put_ustring(illust)
   end
 
+  @impl true
+  def commands, do: %{close: @close, respond: @respond, continue: @continue, update: @update}
+
+  @impl true
+  def spec(@close), do: []
+
+  def spec(@respond) do
+    [object_id: :int, talk_type: :byte, state_id: :int, index: :int, button: :int]
+  end
+
+  def spec(@continue) do
+    [talk_type: :byte, quest_id: :int, state_id: :int, index: :int, button: :int]
+  end
+
+  def spec(@update), do: [text: :ustring, voice_id: :ustring, illust: :ustring]
+
   @doc "Talk-type flag for a script state (:script -> talk, :select -> select)."
   def state_talk_type(%{type: :select}), do: @type_select
   def state_talk_type(_state), do: @type_talk
 
-  defp dialogue(%{} = state, talk_type, kind) do
-    {state[:id] || 0, 0, button(state, talk_type, kind)}
+  defp dialogue(%{} = state, index, talk_type, kind) do
+    {state[:id] || 0, index, button(state, index, talk_type, kind)}
   end
 
-  defp dialogue(nil, _talk_type, _kind), do: {0, 0, @button_none}
+  defp dialogue(nil, _index, _talk_type, _kind), do: {0, 0, @button_none}
 
-  # Dialogue buttons: an explicit content button wins, distractor pages
-  # normally offer selectable options, and quest states resolve to their
-  # state-band button (100s accept / 200s progress / 300s complete). Quest
-  # scripts frequently carry distractor pages we don't walk yet; offering
-  # dialogue choices instead of Accept/Complete would strand the
-  # conversation, so the band button always wins for quest states.
-  defp button(state, talk_type, kind) do
-    case state do
-      %{type: :quest, id: id} when is_integer(id) ->
-        quest_band_button(id)
+  # Dialogue buttons for the page at `index`: an explicit content button
+  # wins, then pages that carry distractors offer their selectable options,
+  # then every page but the last offers "next". The last page falls back to
+  # the select-menu button or to the state type's closing button (quest
+  # states resolve to their band: 100s accept / 200s progress / 300s
+  # complete).
+  defp button(state, index, talk_type, kind) do
+    contents = state[:contents] || []
 
-      %{type: :select} ->
-        select_button(talk_type, kind)
+    case Enum.at(contents, index) do
+      nil ->
+        @button_none
 
-      %{contents: [content | _]} ->
+      content ->
         cond do
           content[:button_type] not in [nil, 0] -> content.button_type
           distractors?(content) -> @button_selectable_distractor
-          true -> @button_close
+          index < length(contents) - 1 -> @button_next
+          band(talk_type, @type_select) != 0 -> @button_selectable_talk
+          true -> last_page_button(state, kind)
         end
-
-      _ ->
-        @button_close
     end
   end
 
@@ -112,13 +131,14 @@ defmodule Ms2ex.Packets.NpcTalk do
   # on vendor and storage npcs they are a plain greeting (the client closes
   # the dialogue and reveals the shop/storage window), elsewhere they offer
   # the selectable talk
-  defp select_button(talk_type, kind) do
-    cond do
-      band(talk_type, @type_select) != 0 -> @button_selectable_talk
-      shop_kind?(kind) or kind == 2 -> @button_none
-      true -> @button_selectable_talk
-    end
+  defp last_page_button(%{type: :select}, kind) do
+    if shop_kind?(kind) or kind == 2, do: @button_none, else: @button_selectable_talk
   end
+
+  defp last_page_button(%{type: :quest, id: id}, _kind) when is_integer(id),
+    do: quest_band_button(id)
+
+  defp last_page_button(_state, _kind), do: @button_close
 
   defp shop_kind?(1), do: true
   defp shop_kind?(kind) when kind > 10 and kind < 20, do: true
