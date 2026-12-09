@@ -5,11 +5,11 @@
 
 # `apply_projectile_impact`
 
-Applies an aimed (lookAtType 1) projectile's damage when its flight
-time elapses: the client chases the shot onto its victim, so the damage
-follows the timer. The shot lands while its victim is still on the
-field, live-synced, and inside the firing attack's reach of the launch
-point. (Fixed-line shots are simulated per tick instead — see
+Applies an overlap shot's damage when its flight time elapses: the
+client chases the shot onto its victim, so the damage follows the
+timer. The shot lands while its victim is still on the field,
+live-synced, and inside the firing attack's reach of the launch point.
+(Fixed-line shots are simulated per tick instead — see
 advance_projectiles/2.)
 
 # `apply_skill_effects`

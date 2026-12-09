@@ -40,8 +40,7 @@ and the tree runtime is a later step (see docs/features/mob-ai.md).
   cast: map() | nil,
   swing_until: integer() | nil,
   next_attack_at: integer(),
-  attack_counter: non_neg_integer(),
-  hit_event: map() | nil
+  attack_counter: non_neg_integer()
 }
 ```
 

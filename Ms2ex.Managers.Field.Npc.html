@@ -12,7 +12,7 @@
 
     <link rel="stylesheet" href="dist/html-elixir-NHQLCD6Y.css" />
 
-    <script defer src="dist/sidebar_items-FE93B89F.js"></script>
+    <script defer src="dist/sidebar_items-5E449F20.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-Y2MUTVIN.js"></script>
 
@@ -141,11 +141,11 @@ MS2EX
 
       </div>
 
-        <div class="summary-synopsis"><p>Applies an aimed (lookAtType 1) projectile's damage when its flight
-time elapses: the client chases the shot onto its victim, so the damage
-follows the timer. The shot lands while its victim is still on the
-field, live-synced, and inside the firing attack's reach of the launch
-point. (Fixed-line shots are simulated per tick instead — see
+        <div class="summary-synopsis"><p>Applies an overlap shot's damage when its flight time elapses: the
+client chases the shot onto its victim, so the damage follows the
+timer. The shot lands while its victim is still on the field,
+live-synced, and inside the firing attack's reach of the launch point.
+(Fixed-line shots are simulated per tick instead — see
 advance_projectiles/2.)</p></div>
 
     </div>
@@ -314,7 +314,7 @@ so the next control broadcast carries the revert.</p></div>
       <h1 class="signature" translate="no">advance_projectiles(state, now)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L848" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L1020" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -336,7 +336,7 @@ so the next control broadcast carries the revert.</p></div>
       <h1 class="signature" translate="no">apply_projectile_impact(state, hit)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L823" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L995" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -345,11 +345,11 @@ so the next control broadcast carries the revert.</p></div>
 
   <section class="docstring">
 
-<p>Applies an aimed (lookAtType 1) projectile's damage when its flight
-time elapses: the client chases the shot onto its victim, so the damage
-follows the timer. The shot lands while its victim is still on the
-field, live-synced, and inside the firing attack's reach of the launch
-point. (Fixed-line shots are simulated per tick instead — see
+<p>Applies an overlap shot's damage when its flight time elapses: the
+client chases the shot onto its victim, so the damage follows the
+timer. The shot lands while its victim is still on the field,
+live-synced, and inside the firing attack's reach of the launch point.
+(Fixed-line shots are simulated per tick instead — see
 advance_projectiles/2.)</p>
   </section>
 </section>
@@ -385,7 +385,7 @@ advance_projectiles/2.)</p>
       <h1 class="signature" translate="no">apply_skill_explosion(map, state)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L739" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L913" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -407,7 +407,7 @@ advance_projectiles/2.)</p>
       <h1 class="signature" translate="no">cancel_carry(state, character_id)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L429" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L443" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -473,7 +473,7 @@ advance_projectiles/2.)</p>
       <h1 class="signature" translate="no">expire_emote(npc, now)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L672" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L686" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -503,7 +503,7 @@ so the next control broadcast carries the revert.</p>
       <h1 class="signature" translate="no">finish_carry(state, dummy)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L391" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L405" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -525,7 +525,7 @@ so the next control broadcast carries the revert.</p>
       <h1 class="signature" translate="no">launch_direction(world_direction)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L813" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L985" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -657,7 +657,7 @@ so the next control broadcast carries the revert.</p>
       <h1 class="signature" translate="no">spawn_follow_dummy(state, character, way_points)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L466" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L480" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -723,7 +723,7 @@ so the next control broadcast carries the revert.</p>
       <h1 class="signature" translate="no">trigger_spawn(state, spawn_point_id)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L350" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/npc.ex#L364" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
