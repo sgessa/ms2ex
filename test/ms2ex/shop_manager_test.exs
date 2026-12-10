@@ -200,6 +200,34 @@ defmodule Ms2ex.ShopManagerTest do
     assert Managers.Inventory.list_tab_items(character.id, :consumable) == []
   end
 
+  test "buying from a limited shop with a default restock window keeps stock in memory", %{
+    character: character
+  } do
+    {:reply, :ok, state} = load(init_shop(character), character)
+
+    # limited stock whose counters were never persisted (default interval)
+    state =
+      state
+      |> put_in([:active_shop, :metadata, :enable_reset], true)
+      |> put_in([:active_shop, :items, @potion_entry_id, :stock_count], 5)
+      |> put_in([:character_shop_item_data, @shop_id], %{
+        @potion_entry_id => %Schema.CharacterShopItemData{
+          owner_id: character.id,
+          shop_id: @shop_id,
+          shop_item_id: @potion_entry_id,
+          stock_purchased: 0
+        }
+      })
+
+    {:reply, :ok, state} =
+      Managers.Shop.handle_call({:buy, character, @potion_entry_id, 2}, from(), state)
+
+    assert state.active_shop.items[@potion_entry_id].stock_purchased == 2
+
+    assert Enum.map(Managers.Inventory.list_tab_items(character.id, :consumable), & &1.amount) ==
+             [2]
+  end
+
   test "buy without mesos is rejected", %{character: character} do
     Managers.Wallet.set(character, :mesos, 100)
 
