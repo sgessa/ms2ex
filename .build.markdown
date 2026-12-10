@@ -92,7 +92,6 @@ Ms2ex.Enums.QuestState.md
 Ms2ex.Enums.RegionType.md
 Ms2ex.Enums.ReputationType.md
 Ms2ex.Enums.ResetType.md
-Ms2ex.Enums.ShopBuyDay.md
 Ms2ex.Enums.ShopCurrencyType.md
 Ms2ex.Enums.ShopError.md
 Ms2ex.Enums.ShopFrameType.md

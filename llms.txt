@@ -433,7 +433,6 @@ mastery block written into the character packet.
   - [Ms2ex.Enums.RegionType](Ms2ex.Enums.RegionType.md)
   - [Ms2ex.Enums.ReputationType](Ms2ex.Enums.ReputationType.md)
   - [Ms2ex.Enums.ResetType](Ms2ex.Enums.ResetType.md)
-  - [Ms2ex.Enums.ShopBuyDay](Ms2ex.Enums.ShopBuyDay.md)
   - [Ms2ex.Enums.ShopCurrencyType](Ms2ex.Enums.ShopCurrencyType.md): Payment currency ids as they appear in the shop tables (`payment_type`).
 Not the wallet wire ids — see `WalletCurrencyType` for those; the shop
 manager maps these onto wallet currencies.
