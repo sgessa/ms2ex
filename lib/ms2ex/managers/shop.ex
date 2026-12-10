@@ -328,11 +328,10 @@ defmodule Ms2ex.Managers.Shop do
     }
 
     if persist? do
-      case Context.Shops.create_shop_item_data(Map.from_struct(data)) do
-        {:ok, persisted} -> persisted
-        _error -> data
-      end
+      {:ok, persisted} = Context.Shops.create_shop_item_data(Map.from_struct(data))
+      persisted
     else
+      # an unpersisted row has no id to update later: counters reset on relog
       data
     end
   end
@@ -656,14 +655,24 @@ defmodule Ms2ex.Managers.Shop do
     end
   end
 
-  # default-interval shops keep their counters in memory only (never persisted)
+  # counters of default-interval shops live in memory only: their rows are
+  # never persisted
   defp persist_stock(state, shop, shop_item) do
-    with true <- restock_type(shop.metadata) != @default_reset_type,
-         %Schema.CharacterShopItemData{} = data <-
-           shop_item_data(state, shop.id) |> Map.get(shop_item.id) do
-      Context.Shops.save_shop_item_data(%{data | stock_purchased: shop_item.stock_purchased})
-    else
-      _other -> :ok
+    case restock_type(shop.metadata) do
+      @default_reset_type -> :ok
+      _reset_type -> save_stock(state, shop, shop_item)
+    end
+  end
+
+  defp save_stock(state, shop, shop_item) do
+    case shop_item_data(state, shop.id) |> Map.get(shop_item.id) do
+      # updating a row requires its database id; an in-memory-only row has
+      # nothing to save
+      %Schema.CharacterShopItemData{id: id} = data when id != nil ->
+        Context.Shops.save_shop_item_data(%{data | stock_purchased: shop_item.stock_purchased})
+
+      _row ->
+        :ok
     end
   end
 
