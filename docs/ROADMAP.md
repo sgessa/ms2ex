@@ -55,6 +55,8 @@ started.
 - [Character-owned inventory manager](features/inventory-manager.md) — [Partial]
 - [Metadata-free manager state](features/metadata-free-state.md) — [Partial]
 - [Code organization](features/code-organization.md) — [Partial]
+- [Manager state persistence](features/manager-persistence.md) — [Open]
+  (design documented; vendor buy-back durability is the first consumer)
 
 ---
 
