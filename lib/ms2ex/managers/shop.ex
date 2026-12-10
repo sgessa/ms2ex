@@ -438,6 +438,9 @@ defmodule Ms2ex.Managers.Shop do
 
   defp buy_item(_character, _shop_item_id, _quantity, %{active_shop: nil} = state), do: state
 
+  # the quantity is client-sent: a non-positive one would charge and grant negative amounts
+  defp buy_item(_character, _shop_item_id, quantity, state) when quantity < 1, do: state
+
   defp buy_item(character, shop_item_id, quantity, state) do
     shop = state.active_shop
 
@@ -739,6 +742,9 @@ defmodule Ms2ex.Managers.Shop do
   # ---- sell ----
 
   defp sell_item(_character, _item_uid, _quantity, %{active_shop: nil} = state), do: state
+
+  # the quantity is client-sent: a non-positive one would grow the stack
+  defp sell_item(_character, _item_uid, quantity, state) when quantity < 1, do: state
 
   defp sell_item(character, item_uid, quantity, state) do
     if Map.get(state.active_shop.metadata, :is_only_sell, false) do
