@@ -33,7 +33,11 @@ Flow:
    itself after roughly twenty seconds (a timeout answers decline).
 3. A member answers with `RecallUser` (recv `0x5E`) mode `4`:
    `byte mode` (4), `int request id`, `byte accepted` (1/0). Declining or
-   letting the box time out sends decline. On accept the server matches the
+   letting the box time out sends decline. The answer carries no type byte
+   of its own, so the request id carries the owner: party requests use
+   non-negative ids and guild requests negative ones, and each answer is
+   routed to exactly one manager — a party reply never reaches the guild
+   manager and vice versa. On accept the server matches the
    request id against the pending request, validates against party state
    (member still targeted, caster still a live party member) and then pulls
    that member to the caster's current map/position/instance. A member who

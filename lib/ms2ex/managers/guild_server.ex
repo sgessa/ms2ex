@@ -553,7 +553,7 @@ defmodule Ms2ex.Managers.GuildServer do
       {:reply, {:error, :no_targets}, state}
     else
       recall = %{
-        id: Ms2ex.generate_int(),
+        id: Packets.RecallUser.new_request_id(:guild),
         summoner: %{id: caster.id, name: caster.name},
         targets: targets,
         type: @recall_request_type

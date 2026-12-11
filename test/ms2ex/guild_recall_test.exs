@@ -23,6 +23,7 @@ defmodule Ms2ex.GuildRecallTest do
     assert_receive {:push, packet}
     assert {4, 1, "Leader", request_id} = open_request(packet)
     assert request_id == recall.id
+    assert recall.id < 0
 
     assert recall.targets == [target(2)]
     assert recall.summoner == %{id: 1, name: "Leader"}
@@ -117,7 +118,7 @@ defmodule Ms2ex.GuildRecallTest do
   test "the request packet carries the guild type, caster name and request id" do
     packet = Packets.RecallUser.request(1, "enki", 1234)
 
-    assert <<0x8E, 0x00, payload::binary>> = packet
+    assert <<0x8E, 0x00, _payload::binary>> = packet
     assert {4, 1, "enki", 1234} = open_request(packet)
   end
 

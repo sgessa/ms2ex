@@ -4,13 +4,15 @@ defmodule Ms2ex.GameHandlers.RecallUser do
   alias Ms2ex.Managers
   alias Ms2ex.Managers.GuildServer
   alias Ms2ex.Managers.PartyServer
+  alias Ms2ex.Packets
 
   import Ms2ex.Packets.PacketReader
 
   # A member answering a summon prompt: mode 4 carries their accept/decline
   # for a request id; mode 7 is the automatic reply for a prompt that
   # arrived while another one was still open. Party and guild requests
-  # share the packet; the request id decides which manager owns it.
+  # share the packet; the request id's sign routes the answer to the owning
+  # manager.
   @impl true
   def commands, do: %{reply: 0x4, busy: 0x7}
 
@@ -47,6 +49,8 @@ defmodule Ms2ex.GameHandlers.RecallUser do
   defp handle_mode(0x7, packet, session) do
     {caster_name, _packet} = get_ustring(packet)
 
+    # The busy reply names only the caster, so both managers hear it; each
+    # ignores it unless the name matches their own pending request.
     case Managers.Character.call(session.character_id, :lookup) do
       {:ok, character} ->
         if is_integer(character.party_id),
@@ -64,20 +68,22 @@ defmodule Ms2ex.GameHandlers.RecallUser do
 
   defp handle_mode(_mode, _packet, session), do: session
 
-  # The reply's request id decides the owner: party requests are matched by
-  # the party manager, guild requests by the guild manager. An unknown id
-  # answers :no_recall from the first manager and is then tried against the
-  # other.
+  # The id's sign routes the answer to the owning manager: party requests
+  # carry non-negative ids, guild requests negative ones, so a reply never
+  # crosses between the two.
   defp resolve_reply(character, request_id, accepted?) do
-    case PartyServer.call(
-           character.party_id,
-           {:recall_reply, character.id, request_id, accepted?}
-         ) do
-      {:error, :no_recall} ->
-        GuildServer.call(character.guild_id, {:recall_reply, character.id, request_id, accepted?})
+    case Packets.RecallUser.request_owner(request_id) do
+      :party ->
+        PartyServer.call(
+          character.party_id,
+          {:recall_reply, character.id, request_id, accepted?}
+        )
 
-      other ->
-        other
+      :guild ->
+        GuildServer.call(
+          character.guild_id,
+          {:recall_reply, character.id, request_id, accepted?}
+        )
     end
   end
 end
