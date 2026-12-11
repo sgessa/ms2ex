@@ -328,11 +328,10 @@ defmodule Ms2ex.Managers.Shop do
     }
 
     if persist? do
-      case Context.Shops.create_shop_item_data(Map.from_struct(data)) do
-        {:ok, persisted} -> persisted
-        _error -> data
-      end
+      {:ok, persisted} = Context.Shops.create_shop_item_data(Map.from_struct(data))
+      persisted
     else
+      # an unpersisted row has no id to update later: counters reset on relog
       data
     end
   end
@@ -437,6 +436,9 @@ defmodule Ms2ex.Managers.Shop do
   # ---- buy ----
 
   defp buy_item(_character, _shop_item_id, _quantity, %{active_shop: nil} = state), do: state
+
+  # the quantity is client-sent: a non-positive one would charge and grant negative amounts
+  defp buy_item(_character, _shop_item_id, quantity, state) when quantity < 1, do: state
 
   defp buy_item(character, shop_item_id, quantity, state) do
     shop = state.active_shop
@@ -653,13 +655,23 @@ defmodule Ms2ex.Managers.Shop do
     end
   end
 
+  # counters of default-interval shops live in memory only: their rows are
+  # never persisted
   defp persist_stock(state, shop, shop_item) do
-    case shop_item_data(state, shop.id) |> Map.get(shop_item.id) do
-      %Schema.CharacterShopItemData{} = data ->
-        data = %{data | stock_purchased: shop_item.stock_purchased}
-        Context.Shops.save_shop_item_data(data)
+    case restock_type(shop.metadata) do
+      @default_reset_type -> :ok
+      _reset_type -> save_stock(state, shop, shop_item)
+    end
+  end
 
-      _other ->
+  defp save_stock(state, shop, shop_item) do
+    case shop_item_data(state, shop.id) |> Map.get(shop_item.id) do
+      # updating a row requires its database id; an in-memory-only row has
+      # nothing to save
+      %Schema.CharacterShopItemData{id: id} = data when id != nil ->
+        Context.Shops.save_shop_item_data(%{data | stock_purchased: shop_item.stock_purchased})
+
+      _row ->
         :ok
     end
   end
@@ -739,6 +751,9 @@ defmodule Ms2ex.Managers.Shop do
   # ---- sell ----
 
   defp sell_item(_character, _item_uid, _quantity, %{active_shop: nil} = state), do: state
+
+  # the quantity is client-sent: a non-positive one would grow the stack
+  defp sell_item(_character, _item_uid, quantity, state) when quantity < 1, do: state
 
   defp sell_item(character, item_uid, quantity, state) do
     if Map.get(state.active_shop.metadata, :is_only_sell, false) do

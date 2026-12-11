@@ -18,7 +18,19 @@ defmodule Ms2ex.SkillDamagePacketTest do
   }
 
   test "the target record carries the caster, skill and homing target" do
-    bytes = Packets.SkillDamage.target(@hit, 0, 900)
+    bytes = Packets.SkillDamage.mob_target(@hit, 900)
+
+    # the wire spec decodes the whole record: the debug logger rides the
+    # same layout, so every release in the server log reads as fields
+    decoded = Ms2ex.Packets.Decoder.decode(:send, bytes)
+
+    assert decoded.command == :target
+    assert decoded.rest == <<>>
+    assert decoded.fields.owner_id == 77
+    assert decoded.fields.skill_id == 50_000_323
+    assert decoded.fields.cast_uid == 0
+    assert decoded.fields.server_tick == 123_456
+    assert [%{uid: 2, target_id: 900, prev_uid: 0, index: 0}] = decoded.fields.targets
 
     {_opcode, packet} = get_short(bytes)
     {mode, packet} = get_byte(packet)
@@ -150,8 +162,14 @@ defmodule Ms2ex.SkillDamagePacketTest do
     {uid, packet}
   end
 
-  test "a non-homing projectile carries a zero target id and indexes segments" do
-    bytes = Packets.SkillDamage.target(@hit, 2, 0)
+  test "a non-homing projectile carries a zero target id and a per-victim uid" do
+    hit = Map.put(@hit, :target_index, 2)
+    bytes = Packets.SkillDamage.mob_target(hit, 0)
+
+    decoded = Ms2ex.Packets.Decoder.decode(:send, bytes)
+    assert decoded.command == :target
+    assert decoded.rest == <<>>
+    assert [%{uid: 4, target_id: 0}] = decoded.fields.targets
 
     {_opcode, packet} = get_short(bytes)
     {_mode, packet} = get_byte(packet)
@@ -170,7 +188,24 @@ defmodule Ms2ex.SkillDamagePacketTest do
     {uid, packet} = get_long(packet)
     {target_id, _packet} = get_int(packet)
 
+    # the record's uid follows its victim: each victim of the swing files
+    # its own flight model, and the damage record repeats the uid to
+    # destroy the one that hit
     assert uid == 4
     assert target_id == 0
+  end
+
+  test "a mob damage record decodes with its flight-model destroy key" do
+    hit = Map.merge(@hit, %{cast_uid: 4_242, dmg: 123})
+    bytes = Packets.SkillDamage.mob_hit(hit)
+
+    decoded = Ms2ex.Packets.Decoder.decode(:send, bytes)
+
+    assert decoded.command == :damage
+    assert decoded.rest == <<>>
+    assert decoded.fields.skill_uid == 4_242
+    assert decoded.fields.target_uid == 2
+    assert decoded.fields.caster_id == 77
+    assert [%{victim_id: 900, hits: [%{type: 0, amount: 123}]}] = decoded.fields.victims
   end
 end

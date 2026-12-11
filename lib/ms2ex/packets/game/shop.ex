@@ -217,7 +217,7 @@ defmodule Ms2ex.Packets.Shop do
     end)
     |> put_byte(length(days))
     |> reduce(days, fn day, packet ->
-      put_byte(packet, Enums.ShopBuyDay.get_value(day))
+      put_byte(packet, day)
     end)
   end
 

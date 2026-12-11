@@ -16,7 +16,8 @@ started.
 - [Field manager](features/field-manager.md) — [Partial]
 - [Instanced maps](features/instanced-maps.md) — [Partial]
 - [Player death & revive](features/player-death-revive.md) — [Partial]
-- [Mob AI: aggro, chase & attack](features/mob-ai.md) — [Partial]
+- [Mob AI: aggro, chase & attack](features/mob-ai.md) — [Partial] (known issue: the client
+  intermittently drops released projectile records while the player moves)
 - [Damage pipeline](features/damage-pipeline.md) — [Partial]
 - [Mob spawn cycles](features/mob-spawn-cycles.md) — [Partial]
 
@@ -37,6 +38,7 @@ started.
 - [Item boxes & use-item functions](features/item-boxes.md) — [Partial]
 - [NPC shops (vendors)](features/shops.md) — [Partial]
 - [Bank storage](features/storage.md) — [Partial]
+- [Meret Market (premium shop)](features/meret-market.md) — [Partial]
 - [Item systems: gem sockets, pet items, gacha](features/item-systems.md) — [Open]
 - [Premium Club](features/premium-club.md) — [Partial]
 - [Badge system](features/badge-system.md) — [Partial]
@@ -55,6 +57,8 @@ started.
 - [Character-owned inventory manager](features/inventory-manager.md) — [Partial]
 - [Metadata-free manager state](features/metadata-free-state.md) — [Partial]
 - [Code organization](features/code-organization.md) — [Partial]
+- [Manager state persistence](features/manager-persistence.md) — [Open]
+  (design documented; vendor buy-back durability is the first consumer)
 
 ---
 

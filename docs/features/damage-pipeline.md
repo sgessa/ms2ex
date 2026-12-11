@@ -38,6 +38,15 @@ three modes, and the server resolves each differently:
   client's reported live mobs. Either way the hit broadcasts the mode-1
   damage record plus the health stat record to everyone (the pair that
   makes clients draw the HP bar).
+- **Friendly target hits (0x1, attack `apply_target` 2)** — heals and self
+  recoveries (the Heavy Gunner's Reload reports its own caster as the
+  target, once per attack point). No damage is dealt and no damage record
+  is broadcast: the server picks the caster's living allies inside the
+  volume (or, volume-less, the reported players), places the caster per
+  the attack's `include_caster` (1 first, 2 last when allies leave room,
+  0 never) within the reported target count, and applies the attack's
+  non-splash effects (`skills` + `skills_on_damage`) to each as buffs. The
+  recovery itself is the effect buff's proc (heal record + stat update).
 - **Point hits (0x0)** — the basic attack's swing. The client reports no
   valid target here (its actual hits arrive on the target report), so the
   server only relays the swing to other clients as a mode-0 record and
@@ -52,3 +61,5 @@ three modes, and the server resolves each differently:
 - pierce resolved with the exact client formula (still a capped share)
 - SkillDamage **Tile (0x6)** record mode (tile skills) — the DotDamage (0x3)
   record is implemented and driven by the buff tick loop
+- friendly attacks whose effects carry splash (AOE heals) — the splash
+  regions are not spawned, so allies inside them receive nothing

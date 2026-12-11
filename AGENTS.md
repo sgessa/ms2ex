@@ -42,6 +42,11 @@ host runs):
   tag→npc join: per row its difficulty band and tags, and per tag every
   hostile npc carrying it (id, level, difficulty), so over/under-wide mob
   pools can be audited against the client's per-map monster list
+- `--probe-conditions <id,id>` — the projected talk-gating conditions
+  (`script:<id>`'s `conditions` block) for npc/quest ids: per state its
+  quest started/completed requirements, job codes, level/meso/item/buff/
+  achievement checks, so script-condition filtering can be audited against
+  the raw tables
 
 ## Elixir style
 
@@ -200,6 +205,13 @@ host runs):
 - **Leave `TODO` comments for unimplemented behavior.** When a code path is
   incomplete or stubbed, add a `# TODO` comment (with a short note on what
   remains) so unfinished work can be found by grepping for `TODO`.
+- **Never implement workarounds or temporary solutions.** A feature may land
+  in stages, but every stage must be a real part of the eventual design —
+  never a parallel shortcut that gets thrown away when the proper
+  implementation arrives. If the next stage would have to be redone later,
+  leave that behavior out (with a `TODO` or roadmap entry) instead of
+  landing a quick approximation; throwaway work makes it impossible to
+  track what is actually done.
 - **Raw investigation notes live in `docs/internal/` (git-ignored)**: client
   reverse-engineering, memory-dump sessions, packet-capture diffs, live-test
   logs. When an investigation concludes, distill the durable knowledge into

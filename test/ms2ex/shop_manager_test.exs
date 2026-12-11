@@ -146,6 +146,23 @@ defmodule Ms2ex.ShopManagerTest do
     assert_received {:push, _buy_back_count}
   end
 
+  test "load_items serializes entries restricted to days of the week", %{character: character} do
+    {:reply, :ok, state} = load(init_shop(character), character)
+
+    restricted = %{start_time: 0, end_time: 0, time_ranges: [], days: [2, 5]}
+
+    entry =
+      Map.put(state.active_shop.items[@potion_entry_id].metadata, :restricted_buy, restricted)
+
+    shop =
+      update_in(state.active_shop.items[@potion_entry_id], &%{&1 | metadata: entry})
+
+    packet = Ms2ex.Packets.Shop.load_items(shop.active_shop, character)
+
+    # the day list rides as its length followed by the day numbers
+    assert :binary.match(packet, <<2, 2, 5>>) != :nomatch
+  end
+
   test "buy pays the shop price and delivers the item", %{character: character} do
     state = init_shop(character)
     {:reply, :ok, state} = load(state, character)
@@ -159,15 +176,56 @@ defmodule Ms2ex.ShopManagerTest do
     assert Enum.map(items, & &1.amount) == [2]
 
     assert Repo.one(
-             from i in Schema.Item,
+             from(i in Schema.Item,
                where: i.character_id == ^character.id and i.item_id == @potion_id,
                select: count()
+             )
            ) == 1
 
     assert_received {:push, _wallet}
     assert_received {:push, _add_item}
     assert_received {:push, _mark_new}
     assert_received {:push, _buy}
+  end
+
+  test "buy ignores non-positive quantities", %{character: character} do
+    {:reply, :ok, state} = load(init_shop(character), character)
+
+    for quantity <- [0, -4] do
+      {:reply, :ok, ^state} =
+        Managers.Shop.handle_call({:buy, character, @potion_entry_id, quantity}, from(), state)
+    end
+
+    assert wallet(character).mesos == 10_000
+    assert Managers.Inventory.list_tab_items(character.id, :consumable) == []
+  end
+
+  test "buying from a limited shop with a default restock window keeps stock in memory", %{
+    character: character
+  } do
+    {:reply, :ok, state} = load(init_shop(character), character)
+
+    # limited stock whose counters were never persisted (default interval)
+    state =
+      state
+      |> put_in([:active_shop, :metadata, :enable_reset], true)
+      |> put_in([:active_shop, :items, @potion_entry_id, :stock_count], 5)
+      |> put_in([:character_shop_item_data, @shop_id], %{
+        @potion_entry_id => %Schema.CharacterShopItemData{
+          owner_id: character.id,
+          shop_id: @shop_id,
+          shop_item_id: @potion_entry_id,
+          stock_purchased: 0
+        }
+      })
+
+    {:reply, :ok, state} =
+      Managers.Shop.handle_call({:buy, character, @potion_entry_id, 2}, from(), state)
+
+    assert state.active_shop.items[@potion_entry_id].stock_purchased == 2
+
+    assert Enum.map(Managers.Inventory.list_tab_items(character.id, :consumable), & &1.amount) ==
+             [2]
   end
 
   test "buy without mesos is rejected", %{character: character} do
@@ -207,8 +265,9 @@ defmodule Ms2ex.ShopManagerTest do
 
     assert Enum.count(
              Repo.all(
-               from i in Schema.Item,
+               from(i in Schema.Item,
                  where: i.character_id == ^character.id and i.item_id == @gear_id
+               )
              )
            ) == 4
   end
@@ -239,6 +298,24 @@ defmodule Ms2ex.ShopManagerTest do
     assert_received {:push, _consume}
     assert_received {:push, _wallet}
     assert_received {:push, _load_buy_back}
+  end
+
+  test "sell ignores non-positive quantities", %{character: character} do
+    add_item(character, @potion_id, 5)
+
+    {:reply, :ok, state} = load(init_shop(character), character)
+
+    [%{id: item_uid}] = Managers.Inventory.list_tab_items(character.id, :consumable)
+
+    for quantity <- [0, -3] do
+      {:reply, :ok, ^state} =
+        Managers.Shop.handle_call({:sell, character, item_uid, quantity}, from(), state)
+    end
+
+    assert wallet(character).mesos == 10_000
+
+    assert Enum.map(Managers.Inventory.list_tab_items(character.id, :consumable), & &1.amount) ==
+             [5]
   end
 
   test "buy-back returns the sold item and removes the entry", %{character: character} do

@@ -48,6 +48,26 @@ defmodule Ms2ex.Storage.Scripts do
     |> Enum.sort_by(& &1[:id])
   end
 
+  @doc "Looks up a script state by id (state keys are stringified ids)."
+  @spec state(map() | nil, integer()) :: map() | nil
+  def state(%{states: states}, id) when is_map(states) and is_integer(id) do
+    Map.get(states, Integer.to_string(id))
+  end
+
+  def state(_script, _id), do: nil
+
+  @doc """
+  The talk-gating condition of a state, `nil` when the state is unrestricted:
+  a script without condition rows carries no `conditions` block, and the
+  block lists only the gated states (keyed like the states).
+  """
+  @spec condition(map() | nil, integer()) :: map() | nil
+  def condition(%{conditions: conditions}, id) when is_integer(id) do
+    Map.get(conditions, Integer.to_string(id))
+  end
+
+  def condition(_script, _id), do: nil
+
   @spec states(map() | nil) :: [map()]
   def states(script) do
     case script do

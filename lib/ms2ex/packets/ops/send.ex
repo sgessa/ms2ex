@@ -79,6 +79,7 @@ defmodule Ms2ex.Packets.Ops.Send do
     0x6B => "RESPONSE_CUBE",
     0x6C => "LOAD_CUBES",
     0x6D => "UGC",
+    0x6E => "MERET_MARKET",
     0x71 => "KEY_TABLE",
     0x73 => "NOTICE",
     0x77 => "VIBRATE",
