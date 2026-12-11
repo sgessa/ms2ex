@@ -9,6 +9,8 @@
 
 # `add_mob_buff`
 
+# `apply_attack_effects`
+
 # `modify_duration`
 
 Shifts the remaining duration of an actor's effect, as interact objects do

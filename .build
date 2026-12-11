@@ -57,6 +57,7 @@ Ms2ex.EctoTypes.Term.html
 Ms2ex.EctoTypes.TransferFlags.html
 Ms2ex.Enum.html
 Ms2ex.Enums.AchievementRewardType.html
+Ms2ex.Enums.ApplyTargetType.html
 Ms2ex.Enums.AttackType.html
 Ms2ex.Enums.BadgeType.html
 Ms2ex.Enums.BasicStatType.html
@@ -72,6 +73,7 @@ Ms2ex.Enums.GuideObjectType.html
 Ms2ex.Enums.GuildError.html
 Ms2ex.Enums.GuildFocus.html
 Ms2ex.Enums.GuildNpcType.html
+Ms2ex.Enums.IncludeCasterType.html
 Ms2ex.Enums.InsigniaType.html
 Ms2ex.Enums.InventoryTab.html
 Ms2ex.Enums.ItemInventoryError.html
@@ -542,8 +544,8 @@ dist/lato-latin-700-normal-2XVSBPG4.woff2
 dist/lato-latin-ext-400-normal-N27NCBWW.woff2
 dist/lato-latin-ext-700-normal-Q2L5DVMW.woff2
 dist/remixicon-ZWU5GQ4X.woff2
-dist/search_data-62E30BA6.js
-dist/sidebar_items-661F271D.js
+dist/search_data-D1912C3E.js
+dist/sidebar_items-E6D88737.js
 index.html
 license.html
 readme.html

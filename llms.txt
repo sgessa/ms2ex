@@ -396,6 +396,7 @@ to. The type in the envelope decides which resource the payload belongs to.
 
 - Enums
   - [Ms2ex.Enums.AchievementRewardType](Ms2ex.Enums.AchievementRewardType.md)
+  - [Ms2ex.Enums.ApplyTargetType](Ms2ex.Enums.ApplyTargetType.md)
   - [Ms2ex.Enums.AttackType](Ms2ex.Enums.AttackType.md)
   - [Ms2ex.Enums.BadgeType](Ms2ex.Enums.BadgeType.md)
   - [Ms2ex.Enums.BasicStatType](Ms2ex.Enums.BasicStatType.md)
@@ -411,6 +412,7 @@ to. The type in the envelope decides which resource the payload belongs to.
   - [Ms2ex.Enums.GuildError](Ms2ex.Enums.GuildError.md)
   - [Ms2ex.Enums.GuildFocus](Ms2ex.Enums.GuildFocus.md)
   - [Ms2ex.Enums.GuildNpcType](Ms2ex.Enums.GuildNpcType.md)
+  - [Ms2ex.Enums.IncludeCasterType](Ms2ex.Enums.IncludeCasterType.md)
   - [Ms2ex.Enums.InsigniaType](Ms2ex.Enums.InsigniaType.md)
   - [Ms2ex.Enums.InventoryTab](Ms2ex.Enums.InventoryTab.md)
   - [Ms2ex.Enums.ItemInventoryError](Ms2ex.Enums.ItemInventoryError.md)

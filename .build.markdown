@@ -56,6 +56,7 @@ Ms2ex.EctoTypes.Term.md
 Ms2ex.EctoTypes.TransferFlags.md
 Ms2ex.Enum.md
 Ms2ex.Enums.AchievementRewardType.md
+Ms2ex.Enums.ApplyTargetType.md
 Ms2ex.Enums.AttackType.md
 Ms2ex.Enums.BadgeType.md
 Ms2ex.Enums.BasicStatType.md
@@ -71,6 +72,7 @@ Ms2ex.Enums.GuideObjectType.md
 Ms2ex.Enums.GuildError.md
 Ms2ex.Enums.GuildFocus.md
 Ms2ex.Enums.GuildNpcType.md
+Ms2ex.Enums.IncludeCasterType.md
 Ms2ex.Enums.InsigniaType.md
 Ms2ex.Enums.InventoryTab.md
 Ms2ex.Enums.ItemInventoryError.md

@@ -117,6 +117,14 @@ Adds a region skill (skill effect zone) to the character's field.
 Adds a tombstone for a dead character, broadcasting it so other players
 can hit it to revive the owner.
 
+# `apply_attack_effects`
+
+```elixir
+@spec apply_attack_effects(Ms2ex.Schema.Character.t(), map()) :: :ok | :error
+```
+
+Applies a friendly skill cast's on-hit effects to a player it reached.
+
 # `apply_skill_effects`
 
 ```elixir
@@ -315,6 +323,22 @@ missing instance id is the map's shared field (instance 0).
 Generates a unique field process name from a map ID, channel ID and
 instance ID. Instance 0 is the shared field of the map on the channel;
 instanced maps (see `Storage.Tables.InstanceFields`) carry their own id.
+
+# `friendly_targets`
+
+```elixir
+@spec friendly_targets(
+  Ms2ex.Schema.Character.t(),
+  Ms2ex.Collision.prism() | nil,
+  [integer()],
+  integer()
+) :: [integer()]
+```
+
+Character ids of the caster's allies a friendly attack reaches, up to
+`limit`: the living players standing inside the hit-volume prism, or —
+for attacks without a volume (`prism` nil) — the reported object ids that
+are living players on the field. The caster is never part of the result.
 
 # `handle_continue`
 
