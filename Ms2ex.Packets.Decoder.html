@@ -120,11 +120,11 @@ client-sent packets (layout from the handler module). In both cases the
 module adopts <a href="Ms2ex.Packets.Spec.html"><code class="inline">Ms2ex.Packets.Spec</code></a> (see the behaviour for the layout
 format). Packets that carry a command byte also expose
 <a href="Ms2ex.Packets.Spec.html#c:commands/0"><code class="inline">Ms2ex.Packets.Spec.commands/0</code></a>, which the decoder uses to resolve the
-command's atom name.</p><p>Usage in tests or iex:</p><pre><code class="makeup elixir" translate="no"><span class="nc">Ms2ex.Packets.Decoder</span><span class="o">.</span><span class="n">decode</span><span class="p" data-group-id="9752317154-1">(</span><span class="ss">:send</span><span class="p">,</span><span class="w"> </span><span class="n">bytes</span><span class="p" data-group-id="9752317154-1">)</span><span class="w">
+command's atom name.</p><p>Usage in tests or iex:</p><pre><code class="makeup elixir" translate="no"><span class="nc">Ms2ex.Packets.Decoder</span><span class="o">.</span><span class="n">decode</span><span class="p" data-group-id="3322114338-1">(</span><span class="ss">:send</span><span class="p">,</span><span class="w"> </span><span class="n">bytes</span><span class="p" data-group-id="3322114338-1">)</span><span class="w">
 </span><span class="c1">#=&gt; %{opcode: 38, direction: :send, name: &quot;ADD_PORTAL&quot;, command: :add,</span><span class="w">
 </span><span class="c1">#    fields: %{id: 2, ...}, rest: &quot;&quot;}</span><span class="w">
 
-</span><span class="nc">Ms2ex.Packets.Decoder</span><span class="o">.</span><span class="n">decode_hex</span><span class="p" data-group-id="9752317154-2">(</span><span class="ss">:recv</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;11 00 00 00 00 00 05 ...&quot;</span><span class="p" data-group-id="9752317154-2">)</span></code></pre>
+</span><span class="nc">Ms2ex.Packets.Decoder</span><span class="o">.</span><span class="n">decode_hex</span><span class="p" data-group-id="3322114338-2">(</span><span class="ss">:recv</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;11 00 00 00 00 00 05 ...&quot;</span><span class="p" data-group-id="3322114338-2">)</span></code></pre>
     </section>
 
 </div>
