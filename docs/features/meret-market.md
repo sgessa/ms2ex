@@ -14,8 +14,10 @@ bundles) and buying catalog entries with merets work; the player-design
   `Ms2ex.Storage.Tables.MeretMarket`:
   - `table:server.meretmarket.xml` — `%{table: %{entries: %{"<id>" => entry}}}`;
     each entry (price, sale price, sale window, currency, job/level/achievement
-    requirements, promo block, `tab_id`, `item_id`, `additional_quantities`
-    bundles) is a plain map with atom keys.
+    requirements, promo block, `tab_id`, `item_id`, `visible`,
+    `additional_quantities` bundles) is a plain map with atom keys. Entries
+    marked `visible: false` are hidden stock: they are part of the document
+    but never listed, looked up or bought.
   - `table:meretmarketcategory.xml` — `%{table: %{sections: %{"<section>" =>
     %{"<tab>" => %{sort_gender, sort_job, sub_tab_ids}}}}}`.
 - Commands: `27` open shop and `104` search (tab, gender, job, sort, name,
@@ -31,8 +33,9 @@ bundles) and buying catalog entries with merets work; the player-design
 
 - The premium section shows two tabs: Functional (40300: consumables, packs, housing construction, skill and fishing items)
   and Lifestyle (40600: every cosmetic, pet, mount, action, badge, design skin
-  and instrument). The catalog is the full legacy premium table, including
-  entries the source marks off-sale; badges are sold by 1/7/30-day period. The client never requests other premium tab ids; its other tab
+  and instrument). The catalog lists every visible entry of the legacy premium
+  table; badges are sold by 1/7/30-day period. The client never requests other
+  premium tab ids; its other tab
   ids (100-300 range) belong to the player-design section.
 
 ## Still missing

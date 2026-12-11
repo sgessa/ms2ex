@@ -159,6 +159,13 @@ defmodule Ms2ex.MeretMarketTest do
     |> put_long(price)
   end
 
+  defp find_item_packet(id) do
+    <<>>
+    |> put_byte(29)
+    |> put_bool(true)
+    |> put_int(id)
+  end
+
   defp pushed(acc \\ []) do
     receive do
       {:push, packet} -> pushed([packet | acc])
@@ -184,6 +191,35 @@ defmodule Ms2ex.MeretMarketTest do
     MeretMarket.handle(search_packet(27, 12_345), session)
 
     assert [%{command: :load_items, fields: %{count: 0, total: 0}}] = market_packets(pushed())
+  end
+
+  test "a hidden entry is not listed, looked up or bought", %{
+    character: character,
+    session: session
+  } do
+    hidden = entry(%{id: 999, visible: false, tab_id: 40_300})
+
+    stub_metadata(%{
+      "table:server.meretmarket.xml" => %{table: %{entries: %{"999" => hidden}}},
+      "table:meretmarketcategory.xml" => %{
+        table: %{
+          sections: %{
+            "100000" => %{
+              "40300" => %{sort_gender: false, sort_job: false, sub_tab_ids: []}
+            }
+          }
+        }
+      }
+    })
+
+    MeretMarket.handle(search_packet(27, 40_300), session)
+    assert [%{command: :load_items, fields: %{count: 0, total: 0}}] = market_packets(pushed())
+
+    MeretMarket.handle(find_item_packet(999), session)
+    MeretMarket.handle(purchase_packet(999, 0, 100), session)
+
+    assert [] = market_packets(pushed())
+    assert merets(character) == 1_000
   end
 
   test "buying a quantity bundle charges its price and delivers the stack", %{
