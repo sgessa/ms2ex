@@ -2,6 +2,7 @@ defmodule Ms2ex.GameHandlers.Skill do
   alias Ms2ex.Collision
   alias Ms2ex.Managers
   alias Ms2ex.Context
+  alias Ms2ex.Enums
   alias Ms2ex.Packets
   alias Ms2ex.Types
 
@@ -190,10 +191,16 @@ defmodule Ms2ex.GameHandlers.Skill do
           attack_point: attack_point
         })
 
-      crit? = Context.Damage.roll_crit(skill_cast.caster)
+      {reported_ids, _packet} = read_target_ids(packet, target_count)
+      {prism, limit} = hit_volume(skill_cast, impact_pos, target_count)
 
-      mobs = swing_targets(skill_cast, impact_pos, target_count, crit?, packet)
-      broadcast_damage(skill_cast, mobs)
+      if friendly_attack?(skill_cast) do
+        apply_friendly_attack(skill_cast, prism, limit, reported_ids)
+      else
+        crit? = Context.Damage.roll_crit(skill_cast.caster)
+        mobs = hostile_targets(skill_cast, prism, limit, reported_ids, crit?)
+        broadcast_damage(skill_cast, mobs)
+      end
     end
   end
 
@@ -271,16 +278,12 @@ defmodule Ms2ex.GameHandlers.Skill do
   end
 
   # the attack doc's hit volume decides the targets when it carries one
-  # (box, cylinder, frustum or hole-cylinder): the server recomputes which
-  # alive mobs stand inside the volume anchored at the reported impact,
-  # up to the attack's target count — the client's own report is not
-  # trusted. When the recompute finds nothing (a volume the data renders
-  # empty) the reported live mobs stand in, so a metadata gap cannot
-  # silence a skill. Attacks without any volume have no server-side
-  # shape; their reported targets are the only source
-  defp swing_targets(skill_cast, impact_pos, target_count, crit?, packet) do
-    {client_ids, _packet} = read_target_ids(packet, target_count)
-
+  # (box, cylinder, frustum or hole-cylinder): the server recomputes who
+  # stands inside the volume anchored at the reported impact, up to the
+  # attack's target count — the client's own report is not trusted.
+  # Attacks without any volume have no server-side shape; their reported
+  # targets are the only source
+  defp hit_volume(skill_cast, impact_pos, target_count) do
     case Types.SkillCast.attack_point(skill_cast) do
       %{range: %{type: type} = range} = attack when type in 1..4 ->
         prism = Collision.build_prism(range, impact_pos, skill_cast.rotation.z)
@@ -291,14 +294,74 @@ defmodule Ms2ex.GameHandlers.Skill do
             _ -> target_count
           end
 
-        case Managers.Field.targets_in_prism(skill_cast.caster, prism, limit) do
-          [] -> damage_reported(skill_cast, client_ids, crit?)
-          mobs -> Enum.map(mobs, &damage_mob(skill_cast, &1, crit?))
-        end
+        {prism, limit}
 
       _ ->
-        damage_reported(skill_cast, client_ids, crit?)
+        {nil, target_count}
     end
+  end
+
+  # When the recompute finds nothing (a volume the data renders empty) the
+  # reported live mobs stand in, so a metadata gap cannot silence a skill
+  defp hostile_targets(skill_cast, nil, _limit, reported_ids, crit?),
+    do: damage_reported(skill_cast, reported_ids, crit?)
+
+  defp hostile_targets(skill_cast, prism, limit, reported_ids, crit?) do
+    case Managers.Field.targets_in_prism(skill_cast.caster, prism, limit) do
+      [] -> damage_reported(skill_cast, reported_ids, crit?)
+      mobs -> Enum.map(mobs, &damage_mob(skill_cast, &1, crit?))
+    end
+  end
+
+  defp friendly_attack?(skill_cast) do
+    case Types.SkillCast.attack_point(skill_cast) do
+      %{range: %{apply_target: apply_target}} ->
+        Enums.ApplyTargetType.get_key(apply_target) == :friendly
+
+      _ ->
+        false
+    end
+  end
+
+  # friendly attacks (heals, self recoveries such as the Heavy Gunner's
+  # Reload) deal no damage: they reach the caster's allies and apply the
+  # attack's effects to each one — the recovery itself rides the effect's
+  # buff proc. The attack's caster flag places the caster first, last
+  # (only when the allies leave room) or nowhere in the target list
+  defp apply_friendly_attack(_skill_cast, _prism, limit, _reported_ids) when limit <= 0, do: :ok
+
+  defp apply_friendly_attack(skill_cast, prism, limit, reported_ids) do
+    caster = skill_cast.caster
+    include_caster = Types.SkillCast.attack_point(skill_cast).range.include_caster
+
+    targets =
+      case Enums.IncludeCasterType.get_key(include_caster) do
+        :priority ->
+          [caster | friendly_allies(caster, prism, reported_ids, limit - 1)]
+
+        :last ->
+          allies = friendly_allies(caster, prism, reported_ids, limit)
+          if length(allies) < limit, do: allies ++ [caster], else: allies
+
+        :exclude ->
+          friendly_allies(caster, prism, reported_ids, limit)
+      end
+
+    Enum.each(targets, &Managers.Field.apply_attack_effects(&1, skill_cast))
+  end
+
+  # allies that left the game between the swing and its report are skipped
+  defp friendly_allies(_caster, _prism, _reported_ids, 0), do: []
+
+  defp friendly_allies(caster, prism, reported_ids, limit) do
+    caster
+    |> Managers.Field.friendly_targets(prism, reported_ids, limit)
+    |> Enum.flat_map(fn character_id ->
+      case Managers.Character.lookup(character_id) do
+        {:ok, ally} -> [ally]
+        _ -> []
+      end
+    end)
   end
 
   defp damage_reported(_skill_cast, [], _crit?), do: []

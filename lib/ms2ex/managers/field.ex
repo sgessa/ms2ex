@@ -384,6 +384,24 @@ defmodule Ms2ex.Managers.Field do
     call(character.field_pid, {:apply_skill_effects, skill_cast, mob_object_id})
   end
 
+  @doc """
+  Character ids of the caster's allies a friendly attack reaches, up to
+  `limit`: the living players standing inside the hit-volume prism, or —
+  for attacks without a volume (`prism` nil) — the reported object ids that
+  are living players on the field. The caster is never part of the result.
+  """
+  @spec friendly_targets(Schema.Character.t(), Collision.prism() | nil, [integer()], integer()) ::
+          [integer()]
+  def friendly_targets(%Schema.Character{} = caster, prism, reported_ids, limit) do
+    call(caster.field_pid, {:friendly_targets, caster.id, prism, reported_ids, limit})
+  end
+
+  @doc "Applies a friendly skill cast's on-hit effects to a player it reached."
+  @spec apply_attack_effects(Schema.Character.t(), map()) :: :ok | :error
+  def apply_attack_effects(%Schema.Character{} = owner, skill_cast) do
+    call(owner.field_pid, {:apply_attack_effects, skill_cast, owner})
+  end
+
   # -- items -----------------------------------------------------------------
 
   @doc """
@@ -968,6 +986,22 @@ defmodule Ms2ex.Managers.Field do
   def handle_call({:apply_skill_effects, skill_cast, mob_id}, _from, state),
     do: {:reply, :ok, __MODULE__.Npc.apply_skill_effects(state, skill_cast, mob_id)}
 
+  def handle_call({:friendly_targets, caster_id, prism, reported_ids, limit}, _from, state) do
+    targets =
+      state.players
+      |> Enum.filter(fn {character_id, object_id} ->
+        character_id != caster_id and not Map.has_key?(state.tombstones, character_id) and
+          friendly_reached?(state, character_id, object_id, prism, reported_ids)
+      end)
+      |> Enum.map(fn {character_id, _object_id} -> character_id end)
+      |> Enum.take(limit)
+
+    {:reply, targets, state}
+  end
+
+  def handle_call({:apply_attack_effects, skill_cast, owner}, _from, state),
+    do: {:reply, :ok, __MODULE__.Buff.apply_attack_effects(skill_cast, owner, state)}
+
   def handle_cast({:drop_item, source, item}, state),
     do: {:noreply, __MODULE__.Item.drop_item(source, item, state)}
 
@@ -1226,6 +1260,18 @@ defmodule Ms2ex.Managers.Field do
     else
       if is_reference(state.dispose_timer), do: Process.cancel_timer(state.dispose_timer)
       %{state | dispose_timer: nil}
+    end
+  end
+
+  # without a hit volume the reported object ids are the only source; with
+  # one, the player's tracked position must stand inside it
+  defp friendly_reached?(_state, _character_id, object_id, nil, reported_ids),
+    do: object_id in reported_ids
+
+  defp friendly_reached?(state, character_id, _object_id, prism, _reported_ids) do
+    case get_in(state, [:player_positions, character_id, :position]) do
+      %Types.Coord{} = position -> Collision.contains?(prism, position)
+      _ -> false
     end
   end
 end
