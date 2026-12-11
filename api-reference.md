@@ -70,6 +70,10 @@ with End; End is what counts towards interact-object quest conditions.
 - [Ms2ex.GameHandlers.Mastery](Ms2ex.GameHandlers.Mastery.md): Life skill requests: claiming the reward box of a mastery grade and
 crafting a mastery recipe at a workbench.
 
+- [Ms2ex.GameHandlers.MeretMarket](Ms2ex.GameHandlers.MeretMarket.md): Browsing the premium catalog (featured pages, tabs, search, single-entry
+lookups) and buying catalog entries. The player-design sections answer with
+empty pages.
+
 - [Ms2ex.GameHandlers.MyInfo](Ms2ex.GameHandlers.MyInfo.md): The motto shown on the player's profile and above their head.
 
 - [Ms2ex.GameHandlers.NpcTalk](Ms2ex.GameHandlers.NpcTalk.md): NPC interaction flow (talk + quest selection).
@@ -302,6 +306,8 @@ by recipe id (the id an interact object's `item.recipe_id` points at).
 
 - [Ms2ex.Storage.Tables.MasteryRewards](Ms2ex.Storage.Tables.MasteryRewards.md): `mastery.xml`: per mastery type, the mastery value each grade starts at and
 the reward box handed out for reaching it.
+
+- [Ms2ex.Storage.Tables.MeretMarket](Ms2ex.Storage.Tables.MeretMarket.md): The premium catalog entries of the meret market and its tab layout.
 
 - [Ms2ex.Storage.Tables.PremiumClub](Ms2ex.Storage.Tables.PremiumClub.md)
 - [Ms2ex.Storage.Tables.Shop](Ms2ex.Storage.Tables.Shop.md): Vendor shop metadata: one entry per shop id, with the restock policy for
@@ -668,6 +674,10 @@ interact with (weeds, telescopes, gathering nodes, ...).
 crafted item results and the error notices the client renders.
 
   - [Ms2ex.Packets.Mentor](Ms2ex.Packets.Mentor.md)
+  - [Ms2ex.Packets.MeretMarket](Ms2ex.Packets.MeretMarket.md): Meret Market packets: catalog pages (`load_items/3`, `featured_premium/3`),
+the purchase acknowledgement (`purchase/5`) and the empty answers for the
+player-design sections.
+
   - [Ms2ex.Packets.Merets](Ms2ex.Packets.Merets.md)
   - [Ms2ex.Packets.Mesos](Ms2ex.Packets.Mesos.md)
   - [Ms2ex.Packets.MoveResult](Ms2ex.Packets.MoveResult.md)

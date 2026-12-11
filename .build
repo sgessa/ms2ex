@@ -148,6 +148,7 @@ Ms2ex.GameHandlers.Liftable.html
 Ms2ex.GameHandlers.LoadUgcMap.html
 Ms2ex.GameHandlers.Mail.html
 Ms2ex.GameHandlers.Mastery.html
+Ms2ex.GameHandlers.MeretMarket.html
 Ms2ex.GameHandlers.MyInfo.html
 Ms2ex.GameHandlers.NpcTalk.html
 Ms2ex.GameHandlers.Party.html
@@ -331,6 +332,7 @@ Ms2ex.Packets.MarketInventory.html
 Ms2ex.Packets.MassiveEvent.html
 Ms2ex.Packets.Mastery.html
 Ms2ex.Packets.Mentor.html
+Ms2ex.Packets.MeretMarket.html
 Ms2ex.Packets.Merets.html
 Ms2ex.Packets.Mesos.html
 Ms2ex.Packets.MoveResult.html
@@ -465,6 +467,7 @@ Ms2ex.Storage.Tables.LearningQuest.html
 Ms2ex.Storage.Tables.MasteryDifferentialFactors.html
 Ms2ex.Storage.Tables.MasteryRecipes.html
 Ms2ex.Storage.Tables.MasteryRewards.html
+Ms2ex.Storage.Tables.MeretMarket.html
 Ms2ex.Storage.Tables.PremiumClub.html
 Ms2ex.Storage.Tables.Shop.html
 Ms2ex.Storage.Tables.ShopItems.html
@@ -539,8 +542,8 @@ dist/lato-latin-700-normal-2XVSBPG4.woff2
 dist/lato-latin-ext-400-normal-N27NCBWW.woff2
 dist/lato-latin-ext-700-normal-Q2L5DVMW.woff2
 dist/remixicon-ZWU5GQ4X.woff2
-dist/search_data-6C1C0107.js
-dist/sidebar_items-778C9659.js
+dist/search_data-62E30BA6.js
+dist/sidebar_items-661F271D.js
 index.html
 license.html
 readme.html

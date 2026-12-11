@@ -147,6 +147,7 @@ Ms2ex.GameHandlers.Liftable.md
 Ms2ex.GameHandlers.LoadUgcMap.md
 Ms2ex.GameHandlers.Mail.md
 Ms2ex.GameHandlers.Mastery.md
+Ms2ex.GameHandlers.MeretMarket.md
 Ms2ex.GameHandlers.MyInfo.md
 Ms2ex.GameHandlers.NpcTalk.md
 Ms2ex.GameHandlers.Party.md
@@ -330,6 +331,7 @@ Ms2ex.Packets.MarketInventory.md
 Ms2ex.Packets.MassiveEvent.md
 Ms2ex.Packets.Mastery.md
 Ms2ex.Packets.Mentor.md
+Ms2ex.Packets.MeretMarket.md
 Ms2ex.Packets.Merets.md
 Ms2ex.Packets.Mesos.md
 Ms2ex.Packets.MoveResult.md
@@ -464,6 +466,7 @@ Ms2ex.Storage.Tables.LearningQuest.md
 Ms2ex.Storage.Tables.MasteryDifferentialFactors.md
 Ms2ex.Storage.Tables.MasteryRecipes.md
 Ms2ex.Storage.Tables.MasteryRewards.md
+Ms2ex.Storage.Tables.MeretMarket.md
 Ms2ex.Storage.Tables.PremiumClub.md
 Ms2ex.Storage.Tables.Shop.md
 Ms2ex.Storage.Tables.ShopItems.md
