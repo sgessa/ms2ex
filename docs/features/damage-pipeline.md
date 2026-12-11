@@ -61,3 +61,5 @@ three modes, and the server resolves each differently:
 - pierce resolved with the exact client formula (still a capped share)
 - SkillDamage **Tile (0x6)** record mode (tile skills) — the DotDamage (0x3)
   record is implemented and driven by the buff tick loop
+- friendly attacks whose effects carry splash (AOE heals) — the splash
+  regions are not spawned, so allies inside them receive nothing
