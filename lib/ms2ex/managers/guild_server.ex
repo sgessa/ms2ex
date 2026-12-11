@@ -25,7 +25,8 @@ defmodule Ms2ex.Managers.GuildServer do
     :id,
     :guild,
     members: %{},
-    pending_invites: %{}
+    pending_invites: %{},
+    recall: nil
   ]
 
   # ---- Client API ----
@@ -76,6 +77,37 @@ defmodule Ms2ex.Managers.GuildServer do
   @impl true
   def handle_call(:lookup, _from, state) do
     {:reply, {:ok, state}, state}
+  end
+
+  @recall_request_type 1
+  # How long a summon request stays pending server-side; the client's own
+  # prompt box closes after roughly twenty seconds.
+  @recall_window_s 25
+  @recall_window_ms @recall_window_s * 1000
+
+  def handle_call({:start_recall, caster, candidates}, _from, state) do
+    cond do
+      not Map.has_key?(state.members, caster.id) ->
+        {:reply, {:error, :not_member}, state}
+
+      not is_nil(state.recall) ->
+        {:reply, {:error, :recall_in_progress}, state}
+
+      true ->
+        recall_start(state, caster, candidates)
+    end
+  end
+
+  def handle_call({:recall_reply, character_id, request_id, accepted?}, _from, state) do
+    with %{id: ^request_id, summoner: summoner, targets: targets} = recall <- state.recall,
+         %{} = member when member.character_id == summoner.id <-
+           Map.get(state.members, summoner.id),
+         true <- Map.get(member, :online?, false),
+         true <- Enum.any?(targets, &(&1.id == character_id)) do
+      reply_recall(state, recall, summoner, character_id, accepted?)
+    else
+      _ -> {:reply, {:error, :no_recall}, state}
+    end
   end
 
   def handle_call({:has_permission?, character_id, flag}, _from, state) do
@@ -129,7 +161,7 @@ defmodule Ms2ex.Managers.GuildServer do
           |> Map.put(:last_online_time, now_unix)
 
         members = Map.put(state.members, character.id, updated_member)
-        state = %{state | members: members}
+        state = prune_recall_target(%{state | members: members}, character.id)
 
         broadcast(state.id, Packets.Guild.notify_logout(character.name, now_unix))
         {:reply, {:ok, state}, state}
@@ -224,7 +256,7 @@ defmodule Ms2ex.Managers.GuildServer do
           Managers.GuildManager.unregister(character_id)
 
           members = Map.delete(state.members, character_id)
-          state = %{state | members: members}
+          state = prune_recall_target(%{state | members: members}, character_id)
 
           broadcast(state.id, Packets.Guild.notify_leave(member.name))
           {:reply, :ok, state}
@@ -488,7 +520,90 @@ defmodule Ms2ex.Managers.GuildServer do
     end
   end
 
+  @impl true
+  def handle_cast({:recall_busy, character_id, caster_name}, state) do
+    case state.recall do
+      %{summoner: %{name: name}} when name == caster_name ->
+        {:noreply, prune_recall_target(state, character_id)}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
+
+  @impl true
+  def handle_info({:end_recall, recall_id}, %{recall: %{id: recall_id}} = state) do
+    # prompt boxes close themselves client-side after roughly twenty
+    # seconds; expiry just retires the pending request
+    {:noreply, %{state | recall: nil}}
+  end
+
+  @impl true
+  def handle_info({:end_recall, _stale_timer}, state), do: {:noreply, state}
+
   # ---- Helpers ----
+
+  defp recall_start(state, caster, candidates) do
+    # The session passes only the caster fields the recall needs (id, name)
+    # and each target's session pid; full character structs never cross into
+    # guild state. Candidates who left the guild are filtered out.
+    targets = Enum.filter(candidates, &Map.has_key?(state.members, &1.id))
+
+    if Enum.empty?(targets) do
+      {:reply, {:error, :no_targets}, state}
+    else
+      recall = %{
+        id: Packets.RecallUser.new_request_id(:guild),
+        summoner: %{id: caster.id, name: caster.name},
+        targets: targets,
+        type: @recall_request_type
+      }
+
+      for member <- targets do
+        SenderSession.push(
+          member.sender_session_pid,
+          Packets.RecallUser.request(recall.type, caster.name, recall.id)
+        )
+      end
+
+      Process.send_after(self(), {:end_recall, recall.id}, @recall_window_ms)
+      {:reply, {:ok, recall}, %{state | recall: recall}}
+    end
+  end
+
+  defp reply_recall(state, recall, summoner, character_id, true) do
+    targets = Enum.reject(recall.targets, &(&1.id == character_id))
+    state = %{state | recall: %{recall | targets: targets}}
+
+    if Enum.empty?(targets) do
+      {:reply, {:ok, summoner.id}, %{state | recall: nil}}
+    else
+      {:reply, {:ok, summoner.id}, state}
+    end
+  end
+
+  defp reply_recall(state, _recall, _summoner, character_id, false) do
+    # the matched request is left untouched apart from pruning the decliner
+    {:reply, {:error, :declined}, prune_recall_target(state, character_id)}
+  end
+
+  # A prompt is pointless once its holder leaves the guild, is expelled, or
+  # goes offline; drop them from the targets and clear an emptied recall.
+  defp prune_recall_target(state, character_id) do
+    case state.recall do
+      %{targets: targets} = recall ->
+        targets = Enum.reject(targets, &(&1.id == character_id))
+
+        if Enum.empty?(targets) do
+          %{state | recall: nil}
+        else
+          %{state | recall: %{recall | targets: targets}}
+        end
+
+      nil ->
+        state
+    end
+  end
 
   defp execute_accept_invite(state, character, requestor_name) do
     with :ok <- check_capacity(state),
@@ -519,7 +634,7 @@ defmodule Ms2ex.Managers.GuildServer do
         Managers.GuildManager.unregister(target.character_id)
 
         members = Map.delete(state.members, target.character_id)
-        state = %{state | members: members}
+        state = prune_recall_target(%{state | members: members}, target.character_id)
 
         if target.online? and target.sender_session_pid do
           SenderSession.run_async(target.sender_session_pid, fn ->

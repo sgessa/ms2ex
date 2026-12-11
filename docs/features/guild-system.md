@@ -6,6 +6,26 @@ notice/emblem/focus updates, member mottos, check-in and donation, guild
 mail, guild chat (+ alert variant gated on the rank permission), UGC emblems
 and posters, and presence/PubSub wiring across every join/leave path.
 
+## Guild recall (summon scroll)
+
+The guild recall scroll (item 20300054, function `RecallGuild`) is used
+directly from the inventory: the client gates the use on being in a guild
+with at least one other member, runs the five-second recall cast, and ends
+it with `RequestItemUse` for the scroll. The server consumes the scroll and
+sends `RecallUser` (send `0x8E`) mode `4` requests — the same modal
+accept/decline prompt the party recall uses — to every promptable guild
+member: online, alive, in a field, on a different field than the caster.
+Replies (`recv 0x5E` mode 4) are matched by request id — guild requests
+carry negative ids so a reply routes to the guild manager directly, never
+through the party manager — and pull accepting members to the caster's
+current map/position/instance.
+
+State lives on the guild (`GuildServer`'s `recall` field: request id,
+caster id and name, pending targets' session pids; a 25s window). Members
+who leave, are expelled, or go offline are pruned from the targets; an
+emptied request is cleared outright. The request's type byte is 1 for guild
+requests (0 is the party recall's; the client does not branch on it).
+
 ## Still missing or stubbed
 
 - guild buffs, personal buffs, buff upgrades (`UseBuff` 0x58,

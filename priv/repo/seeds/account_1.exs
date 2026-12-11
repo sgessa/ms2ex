@@ -1,13 +1,19 @@
 alias Ms2ex.{Context, Schema}
 alias Ms2ex.Types.{Color, Hair, ItemColor, SkinColor}
 
-{:ok, account} =  Context.Accounts.create(%{username: "steve", password: "123"})
+{:ok, account} = Context.Accounts.create(%{username: "steve", password: "123"})
 
 skin_color = SkinColor.build(Color.build(-82, -65, -22, -1), Color.build(-82, -65, -22, -1))
 
-ears = Context.Items.init(10500001)
+ears = Context.Items.init(10_500_001)
 
-hair_color = ItemColor.build(Color.build(47, 47, -86, -1), Color.build(-37, -123, 76, -1), Color.build(19, 19, 96, -1), 0)
+hair_color =
+  ItemColor.build(
+    Color.build(47, 47, -86, -1),
+    Color.build(-37, -123, 76, -1),
+    Color.build(19, 19, 96, -1),
+    0
+  )
 
 hair =
   Context.Items.init(10_200_004, %{
@@ -15,28 +21,51 @@ hair =
     data: %Hair{back_length: 0.20000000298023224, front_length: 1.0}
   })
 
-face_color = ItemColor.build(Color.build(41, 36, -75, -1), Color.build(-29, -29, -9, -1), Color.build(2, 7, 20, -1), 0)
+face_color =
+  ItemColor.build(
+    Color.build(41, 36, -75, -1),
+    Color.build(-29, -29, -9, -1),
+    Color.build(2, 7, 20, -1),
+    0
+  )
+
 face = Context.Items.init(10_300_014, %{color: face_color})
 
 face_decor = Context.Items.init(10_400_002, %{data: String.duplicate(<<0>>, 16)})
 
-top_color = ItemColor.build(Color.build(41, 36, -75, -1), Color.build(-29, -29, -9, -1), Color.build(2, 7, 20, -1), 0)
+top_color =
+  ItemColor.build(
+    Color.build(41, 36, -75, -1),
+    Color.build(-29, -29, -9, -1),
+    Color.build(2, 7, 20, -1),
+    0
+  )
+
 top = Context.Items.init(11_400_631, %{color: top_color})
 
-bottom_color = ItemColor.build(Color.build(0, 0, 0, -1), Color.build(0, 0, 0, -1), Color.build(0, 0, 0, -1), 0)
+bottom_color =
+  ItemColor.build(Color.build(0, 0, 0, -1), Color.build(0, 0, 0, -1), Color.build(0, 0, 0, -1), 0)
+
 bottom = Context.Items.init(11_500_538, %{color: bottom_color})
 
-shoes_color = ItemColor.build(Color.build(51, 59, 63, -1), Color.build(27, 32, 35, -1), Color.build(15, 18, 20, -1), 0)
+shoes_color =
+  ItemColor.build(
+    Color.build(51, 59, 63, -1),
+    Color.build(27, 32, 35, -1),
+    Color.build(15, 18, 20, -1),
+    0
+  )
+
 shoes = Context.Items.init(11_700_709, %{color: shoes_color})
 
-staff = Context.Items.init(15260310, %{rarity: 5})
+staff = Context.Items.init(15_260_310, %{rarity: 5})
 
 {:ok, char} =
   Context.Characters.create(account, %{
     name: "enki",
     level: 70,
     map_id: 2_000_023,
-    title_id: 10000503,
+    title_id: 10_000_503,
     insignia_id: 33,
     job: :wizard,
     skin_color: skin_color,
@@ -56,11 +85,32 @@ outfit = [
 ]
 
 Enum.each(outfit, fn {item, equip_slot} ->
-  {:ok, _item} = Context.Inventory.insert_item(char.id, %{item | equip_slot: equip_slot, location: :equipment})
+  {:ok, _item} =
+    Context.Inventory.insert_item(char.id, %{item | equip_slot: equip_slot, location: :equipment})
 end)
 
-titles = [10000569, 10000152, 10000570, 10000171, 10000196, 10000195, 10000571, 10000331, 10000190,
-10000458, 10000465, 10000503, 10000512, 10000513, 10000514, 10000537, 10000565, 10000602,
-10000603, 10000638, 10000644]
+titles = [
+  10_000_569,
+  10_000_152,
+  10_000_570,
+  10_000_171,
+  10_000_196,
+  10_000_195,
+  10_000_571,
+  10_000_331,
+  10_000_190,
+  10_000_458,
+  10_000_465,
+  10_000_503,
+  10_000_512,
+  10_000_513,
+  10_000_514,
+  10_000_537,
+  10_000_565,
+  10_000_602,
+  10_000_603,
+  10_000_638,
+  10_000_644
+]
 
 Enum.each(titles, &Ms2ex.Repo.insert(%Schema.CharacterTitle{character_id: char.id, title_id: &1}))

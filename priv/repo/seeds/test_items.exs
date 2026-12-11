@@ -21,7 +21,12 @@ test_bag = [
   {:consumable, 20_000_014, 99},
   # 20_300_002 welcome pack — no drop table content on this client
   {:consumable, 20_302_000, 3},
-  {:misc, 59_200_001, 99}
+  {:misc, 59_200_001, 99},
+  # recall scrolls — consumed automatically when summoning from the party
+  # menu (20300053, RecallParty) or using the guild call (20300054,
+  # RecallGuild)
+  {:misc, 20_300_053, 99},
+  {:misc, 20_300_054, 99}
 ]
 
 # seeding persists straight to the database; bag slots fill in insertion
