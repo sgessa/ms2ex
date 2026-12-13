@@ -18,12 +18,15 @@ member: online, alive, in a field, on a different field than the caster.
 Replies (`recv 0x5E` mode 4) are matched by request id — guild requests
 carry negative ids so a reply routes to the guild manager directly, never
 through the party manager — and pull accepting members to the caster's
-current map/position/instance.
+current map/position/instance. Both sides get the outcome lines and the
+map gate from the shared flow (see the party doc's Notices section).
 
 State lives on the guild (`GuildServer`'s `recall` field: request id,
 caster id and name, pending targets' session pids; a 25s window). Members
 who leave, are expelled, or go offline are pruned from the targets; an
-emptied request is cleared outright. The request's type byte is 1 for guild
+emptied request is cleared outright, and the caster leaving, being
+expelled, or going offline cancels the request outright. The request's
+type byte is 1 for guild
 requests (0 is the party recall's; the client does not branch on it).
 
 ## Still missing or stubbed

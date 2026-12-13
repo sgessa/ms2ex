@@ -336,6 +336,8 @@ defmodule Ms2ex.GameHandlers.UseItem do
   defp recall_party(session, character, item) do
     with {:ok, party_id} <- Helper.Party.party_id(character),
          {:ok, party} <- Managers.PartyServer.call(party_id, :lookup),
+         :ok <- Helper.Recall.recall_not_pending(party),
+         :ok <- Helper.Recall.map_allows_recall(character),
          {:ok, targets} <- Helper.Recall.prompt_targets(party.members, character) do
       consumed_item = Managers.Inventory.consume(item)
       push(session, Packets.InventoryItem.consume(consumed_item))
@@ -366,6 +368,8 @@ defmodule Ms2ex.GameHandlers.UseItem do
   defp recall_guild(session, character, item) do
     with guild_id when is_integer(guild_id) and guild_id > 0 <- character.guild_id,
          {:ok, guild} <- Managers.GuildServer.call(guild_id, :lookup),
+         :ok <- Helper.Recall.recall_not_pending(guild),
+         :ok <- Helper.Recall.map_allows_recall(character),
          {:ok, targets} <- Helper.Recall.prompt_targets(Map.values(guild.members), character) do
       consumed_item = Managers.Inventory.consume(item)
       push(session, Packets.InventoryItem.consume(consumed_item))

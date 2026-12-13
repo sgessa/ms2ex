@@ -158,7 +158,8 @@ defmodule Ms2ex.GameHandlers.Party do
     with {:ok, character} <- Managers.Character.call(session.character_id, :lookup),
          {:ok, party_id} <- party_id(character),
          {:ok, party} <- PartyServer.call(party_id, :lookup),
-         :ok <- recall_not_pending(party),
+         :ok <- Helper.Recall.recall_not_pending(party),
+         :ok <- Helper.Recall.map_allows_recall(character),
          {:ok, targets} <- Helper.Recall.prompt_targets(party.members, character) do
       Logger.debug("recall requested by #{character.name} (#{length(targets)} promptable)")
 
@@ -292,10 +293,6 @@ defmodule Ms2ex.GameHandlers.Party do
     log_start_reply(caster, PartyServer.call(party.id, {:start_recall, caster, targets}))
 
     session
-  end
-
-  defp recall_not_pending(party) do
-    if is_nil(party.recall), do: :ok, else: {:recall_drop, :request_pending}
   end
 
   defp log_start_reply(caster, {:ok, _recall}),

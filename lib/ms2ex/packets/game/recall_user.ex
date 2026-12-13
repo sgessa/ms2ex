@@ -3,7 +3,7 @@ defmodule Ms2ex.Packets.RecallUser do
 
   import Ms2ex.Packets.PacketWriter
 
-  @commands %{request: 0x4}
+  @commands %{request: 0x4, progress: 0x5, summoned: 0x6, notice: 0x7}
 
   # A summon request the client shows as a modal box: "{caster} wants to
   # summon you to their location", with accept/decline buttons; the box
@@ -27,6 +27,42 @@ defmodule Ms2ex.Packets.RecallUser do
     |> put_int(request_id)
   end
 
+  # The caster's progress lines, one per member: a request went out to them
+  # (1) or they accepted and were summoned (0).
+  def request_sent(member_name), do: progress(member_name, 1)
+  def member_summoned(member_name), do: progress(member_name, 0)
+
+  defp progress(member_name, result) do
+    __MODULE__
+    |> build()
+    |> put_byte(@commands[:progress])
+    |> put_ustring(member_name)
+    |> put_byte(result)
+  end
+
+  # The accepting member's line as the pull starts.
+  def being_summoned(caster_name) do
+    __MODULE__
+    |> build()
+    |> put_byte(@commands[:summoned])
+    |> put_ustring(caster_name)
+  end
+
+  # The caster's refusal lines: the member denied the request (0), cannot
+  # be summoned right now (2 — unanswered when the request expired), or is
+  # already answering another summon (4).
+  def member_denied(member_name), do: notice(member_name, 0)
+  def member_unavailable(member_name), do: notice(member_name, 2)
+  def member_busy(member_name), do: notice(member_name, 4)
+
+  defp notice(member_name, result) do
+    __MODULE__
+    |> build()
+    |> put_byte(@commands[:notice])
+    |> put_ustring(member_name)
+    |> put_byte(result)
+  end
+
   @impl true
   def commands, do: @commands
 
@@ -36,6 +72,26 @@ defmodule Ms2ex.Packets.RecallUser do
       type: :byte,
       caster_name: :ustring,
       request_id: :int
+    ]
+  end
+
+  def spec(0x5) do
+    [
+      member_name: :ustring,
+      result: :byte
+    ]
+  end
+
+  def spec(0x6) do
+    [
+      caster_name: :ustring
+    ]
+  end
+
+  def spec(0x7) do
+    [
+      member_name: :ustring,
+      result: :byte
     ]
   end
 end

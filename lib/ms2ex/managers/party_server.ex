@@ -181,6 +181,8 @@ defmodule Ms2ex.Managers.PartyServer do
     targets = Enum.reject(recall.targets, &(&1.id == character_id))
     state = %{state | recall: %{recall | targets: targets}}
 
+    notify_member_event(state, summoner.id, character_id, &Packets.RecallUser.member_summoned/1)
+
     if Enum.empty?(targets) do
       {:reply, {:ok, summoner.id}, %{state | recall: nil}}
     else
@@ -188,9 +190,28 @@ defmodule Ms2ex.Managers.PartyServer do
     end
   end
 
-  defp reply_recall(state, _recall, _summoner, character_id, false) do
+  defp reply_recall(state, _recall, summoner, character_id, false) do
     # the matched request is left untouched apart from pruning the decliner
-    {:reply, {:error, :declined}, prune_recall_target(state, %{id: character_id})}
+    state = prune_recall_target(state, %{id: character_id})
+
+    notify_member_event(state, summoner.id, character_id, &Packets.RecallUser.member_denied/1)
+
+    {:reply, {:error, :declined}, state}
+  end
+
+  # A member who accepted but cannot be pulled (they died or left their
+  # field since the prompt appeared) is pruned and reported unavailable.
+  defp reply_recall(state, _recall, summoner, character_id, :unavailable) do
+    state = prune_recall_target(state, %{id: character_id})
+
+    notify_member_event(
+      state,
+      summoner.id,
+      character_id,
+      &Packets.RecallUser.member_unavailable/1
+    )
+
+    {:reply, {:error, :unavailable}, state}
   end
 
   def handle_cast({:start_vote_kick, requestor, target_id}, %{vote_kick: nil} = state) do
@@ -296,8 +317,12 @@ defmodule Ms2ex.Managers.PartyServer do
   # A member with an open prompt auto-replied busy for an older prompt.
   def handle_cast({:recall_busy, character_id, caster_name}, state) do
     case state.recall do
-      %{summoner: %{name: name}} when name == caster_name ->
-        {:noreply, prune_recall_target(state, %{id: character_id})}
+      %{summoner: %{name: name, id: summoner_id}} when name == caster_name ->
+        state = prune_recall_target(state, %{id: character_id})
+
+        notify_member_event(state, summoner_id, character_id, &Packets.RecallUser.member_busy/1)
+
+        {:noreply, state}
 
       _ ->
         {:noreply, state}
@@ -333,9 +358,17 @@ defmodule Ms2ex.Managers.PartyServer do
 
   def handle_info({:end_vote_kick, _vote_id}, state), do: {:noreply, state}
 
-  def handle_info({:end_recall, recall_id}, %{recall: %{id: recall_id}} = state) do
+  def handle_info(
+        {:end_recall, recall_id},
+        %{recall: %{id: recall_id, summoner: summoner, targets: targets}} = state
+      ) do
     # prompt boxes close themselves client-side after roughly twenty
-    # seconds; expiry just retires the pending request
+    # seconds; expiry retires the pending request and reports the members
+    # who never answered as unavailable
+    for target <- targets do
+      notify_member_event(state, summoner.id, target.id, &Packets.RecallUser.member_unavailable/1)
+    end
+
     {:noreply, %{state | recall: nil}}
   end
 
@@ -369,10 +402,26 @@ defmodule Ms2ex.Managers.PartyServer do
       for member <- targets do
         packet = Packets.RecallUser.request(recall.type, caster.name, recall.id)
         Net.SenderSession.push(member.sender_session_pid, packet)
+
+        notify_member_event(state, caster.id, member.id, &Packets.RecallUser.request_sent/1)
       end
 
       Process.send_after(self(), {:end_recall, recall.id}, @recall_window_ms)
       {:reply, {:ok, recall}, %{state | recall: recall}}
+    end
+  end
+
+  # The caster's per-member lines for their own request: progress and
+  # refusal notices pushed straight to the caster's session. A caster who
+  # left or went offline, or a member whose name the party no longer knows,
+  # simply gets no line.
+  defp notify_member_event(state, summoner_id, member_id, builder) do
+    with %{} = caster <- Types.Party.get_member(state, summoner_id),
+         true <- Map.get(caster, :online?, false),
+         %{} = member <- Types.Party.get_member(state, member_id) do
+      Net.SenderSession.push(caster.sender_session_pid, builder.(member.name))
+    else
+      _ -> :ok
     end
   end
 

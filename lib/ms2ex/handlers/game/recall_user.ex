@@ -7,6 +7,7 @@ defmodule Ms2ex.GameHandlers.RecallUser do
   alias Ms2ex.Packets
 
   import Ms2ex.Packets.PacketReader
+  import Ms2ex.Net.SenderSession, only: [push: 2]
 
   # A member answering a summon prompt: mode 4 carries their accept/decline
   # for a request id; mode 7 is the automatic reply for a prompt that
@@ -35,10 +36,11 @@ defmodule Ms2ex.GameHandlers.RecallUser do
     {accepted?, _packet} = get_bool(packet)
 
     with {:ok, character} <- Managers.Character.call(session.character_id, :lookup),
-         {:ok, caster_id} <- resolve_reply(character, request_id, accepted?),
+         {:ok, caster_id} <- resolve_reply(character, request_id, reply_for(character, accepted?)),
          true <- accepted?,
-         {:ok, caster} <- Managers.Character.call(caster_id, :lookup) do
-      Managers.Field.summon_to_field(caster, character)
+         {:ok, caster} <- Managers.Character.call(caster_id, :lookup),
+         :ok <- Managers.Field.summon_to_field(caster, character) do
+      push(session, Packets.RecallUser.being_summoned(caster.name))
     else
       _ -> :ok
     end
@@ -67,6 +69,19 @@ defmodule Ms2ex.GameHandlers.RecallUser do
   end
 
   defp handle_mode(_mode, _packet, session), do: session
+
+  # A member who died or left their field since the prompt appeared cannot
+  # be pulled; their accept answers unavailable instead, so the caster hears
+  # it and the target is pruned.
+  defp reply_for(character, true) do
+    if summonable?(character), do: true, else: :unavailable
+  end
+
+  defp reply_for(_character, false), do: false
+
+  defp summonable?(character) do
+    not Map.get(character, :dead?, false) and is_pid(Map.get(character, :field_pid))
+  end
 
   # The id's sign routes the answer to the owning manager: party requests
   # carry non-negative ids, guild requests negative ones, so a reply never
