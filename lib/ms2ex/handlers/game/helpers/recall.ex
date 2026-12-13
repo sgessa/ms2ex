@@ -45,24 +45,32 @@ defmodule Ms2ex.GameHandlers.Helper.Recall do
     targets =
       members
       |> Enum.reject(&(member_id(&1) == caster.id))
-      |> Enum.flat_map(fn member ->
-        with true <- Map.get(member, :online?, false),
-             {:ok, live} <- Managers.Character.call(member_id(member), :lookup) do
-          if promptable?(live, caster) do
-            [%{id: live.id, sender_session_pid: live.sender_session_pid}]
-          else
-            report_unavailable(caster, live.name)
-            []
-          end
-        else
-          _ -> []
-        end
-      end)
+      |> Enum.flat_map(&resolve_member(&1, caster))
 
     if targets == [] do
       {:recall_drop, :no_promptable_members}
     else
       {:ok, targets}
+    end
+  end
+
+  defp resolve_member(member, caster) do
+    with true <- Map.get(member, :online?, false),
+         {:ok, live} <- Managers.Character.call(member_id(member), :lookup) do
+      member_entry(live, caster)
+    else
+      _ -> []
+    end
+  end
+
+  # A promptable member contributes their id and session pid; an online
+  # member who cannot be prompted is reported to the caster instead.
+  defp member_entry(live, caster) do
+    if promptable?(live, caster) do
+      [%{id: live.id, sender_session_pid: live.sender_session_pid}]
+    else
+      report_unavailable(caster, live.name)
+      []
     end
   end
 
