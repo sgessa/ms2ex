@@ -63,6 +63,9 @@ with the last one.
 server drop tables, rolls the contents for the opening character, grants
 them, and consumes the box (plus any key items) per open.
 - [Ms2ex.GameHandlers.Helper.Party](Ms2ex.GameHandlers.Helper.Party.md)
+- [Ms2ex.GameHandlers.Helper.Recall](Ms2ex.GameHandlers.Helper.Recall.md): Shared resolution for summon (recall) prompts: what the summoning member
+contributes to a request, and which group members are promptable.
+
 - [Ms2ex.GameHandlers.Helper.Session](Ms2ex.GameHandlers.Helper.Session.md)
 - [Ms2ex.GameHandlers.Insignia](Ms2ex.GameHandlers.Insignia.md)
 - [Ms2ex.GameHandlers.InteractObject](Ms2ex.GameHandlers.InteractObject.md): Player interactions with field objects (weeds, telescopes, gathering
@@ -94,6 +97,7 @@ empty pages.
 reading a composed score's notes.
 - [Ms2ex.GameHandlers.PremiumClub](Ms2ex.GameHandlers.PremiumClub.md)
 - [Ms2ex.GameHandlers.Quest](Ms2ex.GameHandlers.Quest.md)
+- [Ms2ex.GameHandlers.RecallUser](Ms2ex.GameHandlers.RecallUser.md)
 - [Ms2ex.GameHandlers.RequestChangeChannel](Ms2ex.GameHandlers.RequestChangeChannel.md)
 - [Ms2ex.GameHandlers.RequestChangeField](Ms2ex.GameHandlers.RequestChangeField.md)
 - [Ms2ex.GameHandlers.RequestCube](Ms2ex.GameHandlers.RequestCube.md)
@@ -708,6 +712,7 @@ player-design sections.
   - [Ms2ex.Packets.PremiumClub](Ms2ex.Packets.PremiumClub.md)
   - [Ms2ex.Packets.Prestige](Ms2ex.Packets.Prestige.md)
   - [Ms2ex.Packets.ProxyGameObj](Ms2ex.Packets.ProxyGameObj.md)
+  - [Ms2ex.Packets.RecallUser](Ms2ex.Packets.RecallUser.md)
   - [Ms2ex.Packets.RegionSkill](Ms2ex.Packets.RegionSkill.md)
   - [Ms2ex.Packets.RequestClientSyncTick](Ms2ex.Packets.RequestClientSyncTick.md)
   - [Ms2ex.Packets.RequestFieldEnter](Ms2ex.Packets.RequestFieldEnter.md)

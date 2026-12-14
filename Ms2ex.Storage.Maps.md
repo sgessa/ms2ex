@@ -48,6 +48,12 @@ One of the map's enabled spawn points, picked at random. Respawns use it
 directly (the player is placed on the exact coordinate); field entry
 builds on it (see `get_field_spawn/1`) so the player drops in from above.
 
+# `recall_allowed?`
+
+```elixir
+@spec recall_allowed?(integer()) :: boolean()
+```
+
 ---
 
 *Consult [api-reference.md](api-reference.md) for complete listing*

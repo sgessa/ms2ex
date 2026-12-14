@@ -5,6 +5,8 @@
 
 # `invite_to_party`
 
+# `party_id`
+
 ---
 
 *Consult [api-reference.md](api-reference.md) for complete listing*
