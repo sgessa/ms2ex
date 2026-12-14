@@ -173,4 +173,24 @@ defmodule Ms2ex.Storage.Maps do
   def get_revival_return_id(map_id) do
     Map.get(get_property(map_id), :revival_return_id, 0) || 0
   end
+
+  # Whether the map's cash-call services allow recalling other users onto it.
+  # The raw client data marks prohibition (RecallOtherUserProhibit, default
+  # off), so an absent flag — a map projected before the cash-call block —
+  # allows recall, matching the raw default.
+  @spec recall_allowed?(integer()) :: boolean()
+  def recall_allowed?(map_id) do
+    map_id
+    |> get_meta()
+    |> case do
+      nil ->
+        false
+
+      meta ->
+        case get_in(meta, [:cash_call, :recall]) do
+          nil -> true
+          allowed? -> allowed?
+        end
+    end
+  end
 end
