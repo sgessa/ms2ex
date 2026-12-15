@@ -88,6 +88,12 @@ defmodule Ms2ex.QuestManagerTest do
     assert updated.conditions[0] == 2
   end
 
+  # session cleanup passes the character struct, like every other manager's
+  # stop; stopping a character whose manager is not running is a no-op
+  test "stop accepts the character struct", %{character: character} do
+    assert :ok = Managers.Quest.stop(character)
+  end
+
   test "flushing dirty state persists accumulated counters", %{quest: quest} do
     quest = Conditions.update(quest, :map, 1, "", 0, "", 2_000_062)
     quest = Conditions.update(quest, :map, 1, "", 0, "", 2_000_062)

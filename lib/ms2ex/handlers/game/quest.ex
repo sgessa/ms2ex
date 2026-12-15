@@ -99,7 +99,6 @@ defmodule Ms2ex.GameHandlers.Quest do
 
   defp handle_command(@maple_guide, packet, session) do
     {id, _packet} = get_int(packet)
-
     Managers.Quest.maple_guide(session.character_id, id)
   end
 

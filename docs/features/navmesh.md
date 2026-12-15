@@ -74,7 +74,4 @@ client happens over a real ingest.
   ingest-side mesh quality — routes between disconnected patches fail even
   though both patches are walkable (patrol legs now skip such waypoints and
   keep the remaining legs, but the walks themselves are still cut short).
-  Stale ETF mesh documents from earlier ingest generations (meshes whose
-  map is no longer ingested) also linger in Redis; they are dead keys,
-  never read
 - the crowd manager (agent steering for mobs) remains an option for later

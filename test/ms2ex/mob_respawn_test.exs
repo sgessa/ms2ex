@@ -6,6 +6,8 @@ defmodule Ms2ex.MobRespawnTest do
 
   @mob_id 23_991_090
   @alt_mob_id 23_991_091
+  @pet_mob_id 23_991_092
+  @pet_item_id 6_100_001
   @attacker %Ms2ex.Schema.Character{id: 1, name: "Testy"}
   @cooldown_s 10
   @lethal_dmg 2000
@@ -19,7 +21,10 @@ defmodule Ms2ex.MobRespawnTest do
   setup do
     stub_metadata(%{
       "npc:#{@mob_id}" => @npc_metadata,
-      "npc:#{@alt_mob_id}" => @npc_metadata
+      "npc:#{@alt_mob_id}" => @npc_metadata,
+      "npc:#{@pet_mob_id}" => @npc_metadata,
+      "pet:#{@pet_item_id}" => %{id: @pet_item_id, npc_id: @pet_mob_id},
+      "pet_npc:#{@pet_mob_id}" => %{pet_id: @pet_item_id}
     })
 
     :ok
@@ -30,6 +35,7 @@ defmodule Ms2ex.MobRespawnTest do
       npcs: %{},
       npc_spawns: %{},
       players: %{},
+      pets: %{},
       topic: "test-topic",
       map_id: nil,
       local_id_counter: 50_000_000
@@ -44,6 +50,18 @@ defmodule Ms2ex.MobRespawnTest do
       position: %{x: 0.0, y: 0.0, z: 0.0},
       rotation: %{x: 0.0, y: 0.0, z: 0.0},
       spawn_point_id: 101
+    }
+  end
+
+  # the mob is a pet npc: every cycle stages a wild pet instead of a mob
+  defp pet_spawn_doc do
+    %{
+      npc_ids: [@pet_mob_id],
+      regen_check_time: @cooldown_s,
+      population: 1,
+      position: %{x: 0.0, y: 0.0, z: 0.0},
+      rotation: %{x: 0.0, y: 0.0, z: 0.0},
+      spawn_point_id: 102
     }
   end
 
@@ -96,6 +114,35 @@ defmodule Ms2ex.MobRespawnTest do
     assert length(spawn.spawned_mobs) == 2
     assert Enum.all?(state.npcs, fn {_oid, npc} -> npc.spawn_point_id == spawn.spawn_point_id end)
     assert spawn.spawn_tick == :infinity
+  end
+
+  test "a wild pet leaving re-arms the spawn cycle" do
+    state = load_spawn(base_state(), pet_spawn_doc())
+    spawn_id = spawn_state(state).spawn_point_id
+
+    # the pet-npc spawn stages a wild pet, not a mob
+    assert map_size(state.npcs) == 0
+    assert length(spawn_state(state).spawned_pets) == 1
+    assert spawn_state(state).spawn_tick == :infinity
+
+    # the pet is captured or abandoned: its slot frees and the cycle re-arms
+    # like a mob death does — a pet-only point otherwise fills once per field
+    [pet] = Map.values(state.pets)
+    state = Field.despawn_wild_pets(state, [pet])
+    spawn = spawn_state(state)
+
+    assert spawn.spawned_pets == []
+    assert map_size(state.pets) == 0
+    assert_in_delta(spawn.spawn_tick - Ms2ex.sync_ticks(), @cooldown_s * 1000, 100)
+
+    # once the cooldown elapses, a new pet rolls
+    now = Ms2ex.sync_ticks()
+    state = put_in(state, [:npc_spawns, spawn_id], %{spawn | spawn_tick: now - 1})
+    state = tick(state)
+
+    assert map_size(state.pets) == 1
+    assert length(spawn_state(state).spawned_pets) == 1
+    assert spawn_state(state).spawn_tick == :infinity
   end
 
   test "event spawn points are one-shot script summons" do

@@ -222,8 +222,10 @@ defmodule Ms2ex.Managers.Quest do
   Stops the quest manager. Quest transitions write through, and pending
   condition-counter changes are flushed on stop, so nothing is lost.
   """
-  def stop(character_id) do
-    case Process.whereis(process_name(character_id)) do
+  def stop(%Schema.Character{id: id}), do: stop(id)
+
+  def stop(id) when is_integer(id) do
+    case Process.whereis(process_name(id)) do
       nil -> :ok
       pid -> GenServer.stop(pid)
     end
@@ -381,11 +383,8 @@ defmodule Ms2ex.Managers.Quest do
   def handle_call({:maple_guide, id}, _from, state) do
     reply =
       case Storage.Tables.LearningQuest.get(id) do
-        nil ->
-          :ok
-
-        entry ->
-          maple_guide_change_field(entry, state)
+        nil -> :ok
+        entry -> maple_guide_change_field(entry, state)
       end
 
     {:reply, reply, state}
@@ -542,8 +541,11 @@ defmodule Ms2ex.Managers.Quest do
       {:ok, {updated_quest, consume_results, results}} ->
         new_state = Managers.Quest.State.add_quest_to_state(updated_quest, state)
 
-        Managers.Quest.Rewards.deliver(character, metadata.complete_reward, results)
+        # turn-in removals go out before the reward adds: the rewards often
+        # land in the slots the consumed stacks just freed, and an add that
+        # arrives while the slot is still occupied is dropped by the client
         Enum.each(consume_results, &maybe_push_consume(character, &1))
+        Managers.Quest.Rewards.deliver(character, metadata.complete_reward, results)
 
         update_conditions(
           character.id,
@@ -873,7 +875,7 @@ defmodule Ms2ex.Managers.Quest do
       character.level < entry.required_level ->
         :ok
 
-      maple_guide_quest_completed?(entry.quest_id, state) ->
+      maple_guide_line_completed?(entry.quest_id, state) ->
         :ok
 
       entry.go_to_map_id == @default_home_map_id ->
@@ -895,7 +897,21 @@ defmodule Ms2ex.Managers.Quest do
     end
   end
 
-  defp maple_guide_quest_completed?(quest_id, state) do
+  # the guide gates on the whole quest line (the entry quest's chapter),
+  # not its first quest: a player partway through the line can still travel
+  # back to the tutorial map
+  defp maple_guide_line_completed?(quest_id, state) do
+    case Storage.Quests.line_quest_ids(quest_id) do
+      [] ->
+        # no line data for the entry: fall back to the entry quest alone
+        line_quest_completed?(quest_id, state)
+
+      quest_ids ->
+        Enum.all?(quest_ids, fn quest_id -> line_quest_completed?(quest_id, state) end)
+    end
+  end
+
+  defp line_quest_completed?(quest_id, state) do
     case Managers.Quest.State.get_quest_from_state(quest_id, state) do
       %{state: :completed} -> true
       _quest -> false
