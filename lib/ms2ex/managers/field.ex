@@ -372,13 +372,9 @@ defmodule Ms2ex.Managers.Field do
       broadcast(state.topic, Packets.FieldRemovePet.remove_pet(field_pet.object_id))
       broadcast(state.topic, Packets.ProxyGameObj.remove_pet(field_pet.object_id))
 
-      npc_spawns =
-        Map.new(state[:npc_spawns] || %{}, fn {spawn_id, spawn} ->
-          spawned = List.delete(spawn[:spawned_pets] || [], field_pet.object_id)
-          {spawn_id, Map.put(spawn, :spawned_pets, spawned)}
-        end)
+      state = __MODULE__.Npc.release_pet_slot(state, field_pet.object_id)
 
-      %{state | npc_spawns: npc_spawns, pets: Map.delete(state.pets, field_pet.object_id)}
+      %{state | pets: Map.delete(state.pets, field_pet.object_id)}
     end)
   end
 

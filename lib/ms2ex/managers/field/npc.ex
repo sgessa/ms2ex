@@ -525,9 +525,10 @@ defmodule Ms2ex.Managers.Field.Npc do
     Enum.reduce(1..max(missing, 0), {spawn, state}, fn _i, {spawn, state} ->
       npc_id = pick_mob_id(spawn)
       pet_id = Storage.Pets.pet_id_for_npc(npc_id)
+      pet_roll = wild_pet_roll?(spawn, npc_id)
 
       Logger.debug(
-        "spawn cycle #{spawn.spawn_point_id}: npc=#{npc_id} pet_npc=#{inspect(pet_id)} roll=#{wild_pet_roll?(spawn, npc_id)}"
+        "spawn cycle #{spawn.spawn_point_id}: npc=#{npc_id} pet_npc=#{inspect(pet_id)} roll=#{pet_roll}"
       )
 
       cond do
@@ -535,13 +536,34 @@ defmodule Ms2ex.Managers.Field.Npc do
         pet_id != nil ->
           spawn_wild_pet(spawn, state, pet_id)
 
-        wild_pet_roll?(spawn, npc_id) ->
+        pet_roll ->
           spawn_wild_pet(spawn, state, pet_id_for(spawn, npc_id))
 
         true ->
           spawn_mob(spawn, state, npc_id)
       end
     end)
+  end
+
+  @doc """
+  Frees a departing wild pet's spawn slot and re-arms the spawn cycle the
+  same way a mob death does — a pet-only spawn point otherwise fills once
+  per field lifetime, since nothing else schedules its next cycle.
+  """
+  def release_pet_slot(state, object_id) do
+    npc_spawns =
+      Map.new(state.npc_spawns, fn {spawn_id, spawn} ->
+        pets = spawn[:spawned_pets] || []
+        spawned = List.delete(pets, object_id)
+
+        if spawned == pets do
+          {spawn_id, spawn}
+        else
+          {spawn_id, spawn |> Map.put(:spawned_pets, spawned) |> schedule_spawn()}
+        end
+      end)
+
+    %{state | npc_spawns: npc_spawns}
   end
 
   defp spawn_wild_pet(spawn, state, pet_id) do
