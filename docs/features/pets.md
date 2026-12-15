@@ -2,9 +2,9 @@
 
 Status: partially implemented. Pet metadata, the pet exp table and the
 wild-pet spawn roll fields are ingested; pet items serialize their info
-block; the summon flow works (handlers, manager, field actor, collection).
-Still open: the pet's item bag, wild pets & taming, and the config
-persistence noted below.
+block; the summon flow, the pet's item bag and wild pets & taming work.
+Still open: the gaps listed at the bottom (fusion/evolve, config
+persistence, auto-pickup/auto-potion, feeding, pet-skin override).
 
 ## What a pet is
 
@@ -65,17 +65,18 @@ Projected (read via `Ms2ex.Storage.Pets` / `Ms2ex.Storage.Tables.PetExp`):
 Done. Pet items (`inventory_tab == :pets`) write their info block in the
 `put_template` chain (after the ugc branch, before music/badge):
 name (ustring, utf16), exp (long), evolve points (int), level (int),
-has-items (bool — always false until pets carry a bag). State lives in
-`item.data.pet` and reads through `Ms2ex.Types.ItemPet.get/1`, which falls
-back to defaults (`name: "", exp: 0, level: 1, rename_remaining: 1`) for
-items without pet state.
+has-items (bool — follows the bag's emptiness, maintained on every bag
+change while summoned). State lives in `item.data.pet` and reads through
+`Ms2ex.Types.ItemPet.get/1`, which falls back to defaults
+(`name: "", exp: 0, level: 1, rename_remaining: 1`) for items without
+pet state.
 
 ## Packets
 
-Missing from `Ops.Send`/`Ops.Recv`: `FIELD_ADD_PET` (0x5B),
+Opcodes registered on both sides: `FIELD_ADD_PET` (0x5B),
 `FIELD_REMOVE_PET` (0x5C), `SYNC_PET_TAMING_POINT` (0x5D), `RESPONSE_PET`
-(0xCE), `PET_INVENTORY` (0xD0). Recv: `REQUEST_PET` (0x79),
-`REQUEST_PET_INVENTORY` (0x7A).
+(0xCE), `PET_INVENTORY` (0xD0) on send; `REQUEST_PET` (0x79),
+`REQUEST_PET_INVENTORY` (0x7A) on recv.
 
 ### RESPONSE_PET (0xCE) — command byte first
 
@@ -154,44 +155,48 @@ Missing from `Ops.Send`/`Ops.Recv`: `FIELD_ADD_PET` (0x5B),
 Summon lifecycle:
 
 1. Client sends summon with a pet item uid. The server resolves the item in
-   the `:pets` tab, spawns the field pet (npc metadata via the item's
-   `pet_id`, navmesh crowd-agent for movement, global object id because the
-   pet follows the player across maps), and broadcasts `FIELD_ADD_PET` +
-   proxy add.
+   the `:pets` tab and spawns the field pet (npc metadata via the item's
+   `pet_id`, movement through the shared pathed-walk engine) with a
+   per-field object id — map changes remove the actor and re-register it
+   on the new field in the character-add path — and broadcasts
+   `FIELD_ADD_PET` + proxy add.
 2. The summoned pet applies its metadata `additional_effect`s and its
    collection entry is recorded (pet id -> highest rarity seen; only sent
    when it increases) and `RESPONSE_PET load` goes to the owner with
    profile + configs.
-3. Despawn (un_summon, switch, logout, map change): persist config + bag
-   contents, broadcast `FIELD_REMOVE_PET` + proxy remove.
+3. Despawn (un_summon, switch, logout, map change): broadcast
+   `FIELD_REMOVE_PET` + proxy remove. The bag rows are database rows and
+   persist where they are; the in-memory config (potions, loot filter)
+   resets to defaults on the next summon.
 
 Pet bag: deposits remove from the player inventory and add to the pet bag
 (stacking where possible, error strings
 `s_pet_inventory_not_sendin*`), withdrawals reverse it, moves swap within
-the bag. Pet items themselves cannot be deposited into a bag
+the bag with the destination bounded by the pet's slot count. Pet items
+themselves cannot be deposited into a bag
 (`s_pet_inventory_not_sendin_petitem`). All of it persists keyed by the pet
 item uid.
 
 Wild pets & taming:
 
 1. A mob spawn roll (`pet_spawn_rate`, capped by `pet_population`) may spawn
-   a wild pet from the map's `pet_ids` roll table. A wild pet rolls a
-   taming rank 1..100 (green < 70, yellow < 95, red >= 95).
-2. Pet-taming skill attacks add taming points (capped by
-   `TamingPetMaxPoint`); points decay 200/s from any gauge (a full gauge
-   drains too — the capture window after the last hit is bounded) and sync
-   via `SYNC_PET_TAMING_POINT`. Hitting a pet another player is taming is
-   rejected.
+   a wild pet from the map's `pet_ids` roll table; npc spawns whose id is
+   itself a pet npc stage wild pets unconditionally (tutorial maps). A wild
+   pet rolls a taming rank 1..100 (green < 70, yellow < 95, red >= 95).
+2. Only pet-taming skill attacks land on a wild pet — any other skill
+   grazing it changes nothing. Taming hits add points (capped by
+   `TamingPetMaxPoint`); points decay 200/s a second after the last hit
+   from any gauge (a full gauge drains too — the capture window after the
+   last hit is bounded) and sync via `SYNC_PET_TAMING_POINT`. The gauge is
+   shared: hits from several players feed the same pet, with no per-tamer
+   claim.
 3. A snare hit captures at or above the capture gauge (8500 — the pet is
    "ready" while the gauge is in the top band), and any forced-capture
    taming hit captures regardless of the gauge. The captured pet plays its
    death animation (an hp=0 stat record, then the dead control — the
    client skips the animation without the stat record first) and drops as
-   a pet field item at its position, locked to the tamer, with rarity
-   `rank/25 + 1`; the inventory add happens on pickup.
-
-Pet skin: an equipped `:pet_skin` badge overrides the field skin id; badge
-changes push the new skin to the live pet.
+   a pet field item at its position, unlocked for any player to walk over,
+   with rarity `rank/25 + 1`; the inventory add happens on pickup.
 
 ## Server placement (ms2ex)
 
@@ -202,13 +207,15 @@ changes push the new skin to the live pet.
   request handlers orchestrate char-mgr state and field registration.
 - `Ms2ex.Managers.Field` + `Ms2ex.Managers.Field.Pet` — the field pet
   actor: registration (`register_pet`, shared by the add-pet call and the
-  character-add path), serialization to joiners, the control stream and
-  the follow/roam movement. Wild spawn roll in the mob spawn cycle is
-  still open (TODO at `managers/field/npc.ex`).
-- `Ms2ex.GameHandlers.Pet` / `PetInventory` — recv handlers + `Spec`
-  layouts for `REQUEST_PET` / `REQUEST_PET_INVENTORY`.
+  character-add path), serialization to joiners, the control stream, the
+  follow movement and the wild AI. The mob spawn cycle rolls wild pets
+  (`spawn_missing_mobs`); a departing pet frees its slot through
+  `Npc.release_pet_slot`, which re-arms the spawn cycle like a mob death.
+- `Ms2ex.GameHandlers.RequestPet` / `RequestPetInventory` — recv handlers
+  + `Spec` layouts for `REQUEST_PET` / `REQUEST_PET_INVENTORY`.
 - `Ms2ex.Schema.Item` — pet struct (name, exp, level, evolve points,
-  rename remaining, config, bag) + persistence.
+  rename remaining) + persistence; bag rows are inventory rows with
+  `location: :pet` and `owner_item_id`.
 
 ## Quest integration
 
@@ -247,7 +254,11 @@ docs). System behaviors the quest layer relies on:
    `characters.pet_collection` (pet id -> rarity, only rarity increases
    update it) and load at login. Config (potion thresholds, loot filter)
    is held in memory only — no persistence yet.
-4. Pet bag: pet inventory handlers + persistence. (~2–3 h)
+4. ~~Pet bag: pet inventory handlers + persistence~~ — done. Bag rows are
+   inventory rows (`location: :pet`, `owner_item_id` = the pet item),
+   with slot swaps handled in one transaction (source slot cleared first
+   — the bag's slot index is unique per owner item) and every rejection
+   replying an error without touching manager state.
 5. ~~Wild pets & taming: spawn rolls, taming hits, capture~~ — mostly done.
    Mob spawn rolls turn the rolled npc into a wild pet when the spawn's
    pet_ids has an entry (pet_spawn_rate per-10k roll, pet_population cap);
@@ -259,8 +270,8 @@ docs). System behaviors the quest layer relies on:
    94000006, 9000 points + forced) sync SYNC_PET_TAMING_POINT; a snare
    hit captures at or above the capture gauge (8500) and a forced taming
    hit captures at any gauge: the pet plays its death animation and drops
-   as a field item locked to the tamer; picking it up grants the pet item
-   at rank/25+1 rarity. Still open: trap items
+   as a field item unlocked for any player; picking it up grants the pet
+   item at rank/25+1 rarity. Still open: trap items
    (93xxxxxx trap_level vs rank gates) and pet-taming mastery
    (MasteryType.PetTaming).
 6. ~~Wild-pet behavior~~ — done. The wild AI cascades on the taming gauge
@@ -276,12 +287,14 @@ docs). System behaviors the quest layer relies on:
    no behavior to the taming hit itself; fleeing emerges from the runaway
    weights while the gauge is low. Un-tamed wild pets despawn 2 minutes
    after their last taming hit (the window runs from the spawn for
-   untouched pets) and free their spawn slot (capturable pets are exempt
-   from the sweep).
+   untouched pets) and free their spawn slot, re-arming its spawn cycle
+   so the point can roll again (capturable pets are exempt from the
+   sweep).
 7. ~~Pet movement~~ — done. The pet follows its owner through
-   `Managers.Field.Npc.Battle.follow/5`, per the pet AI script
+   `Managers.Field.Pet.follow/4` on the shared `Field.Npc.Movement`
+   engine, per the pet AI script
    (`AI/Pet/AI_DefaultPetTaming.xml` preset `default`, inspectable with the
-   ingest's `--probe-ai`) plus the retail separation warp: navmesh chase in
+   ingest's `--probe-ai`) plus the separation warp: navmesh chase in
    the 100–1000 unit band; stand when nearer than 100 (the script plays
    idle flicks there); stand — not chase — between 1000 and the pet's
    metadata warp distance (1200 for current pets); **warp to the owner
@@ -293,8 +306,16 @@ docs). System behaviors the quest layer relies on:
 
 - Fusion, evolve, and evolve-points commands are read but unimplemented
   (no server behavior; fodder items are consumed by no logic).
+- Potion auto-use and loot-filter configs are in-memory only — they reset
+  on every summon until persistence lands.
 - The pet's auto-pickup of drops and auto-potion use are modeled only as
   synced config — no field logic consumes the loot config or potion
   thresholds yet.
 - Pet feeding (pet food items raising exp) has no handler.
 - The `attack` command (15) is a stub.
+- An equipped `:pet_skin` badge does not override the field skin id yet
+  (`skin_id` always falls back to the pet's npc id).
+- Trap items (93xxxxxx `trap_level` vs taming-rank gates) and
+  pet-taming mastery (MasteryType.PetTaming) are not implemented.
+- Concurrent taming: several players feed the same gauge with no
+  per-tamer claim on the pet.
