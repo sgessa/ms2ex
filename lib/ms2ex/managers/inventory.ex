@@ -588,7 +588,7 @@ defmodule Ms2ex.Managers.Inventory do
 
     case get_item(state, uid) do
       %Schema.Item{location: :inventory, inventory_tab: :pets} ->
-        {:error, :pet_item}
+        {{:error, :pet_item}, state}
 
       %Schema.Item{location: :inventory, amount: src_amount} = src
       when src_amount >= amount ->
@@ -612,19 +612,19 @@ defmodule Ms2ex.Managers.Inventory do
             {{:ok, %{source: src_result, bag: bag_result}}, state}
 
           true ->
-            {:error, :bag_full}
+            {{:error, :bag_full}, state}
         end
 
       %Schema.Item{} ->
-        {:error, :invalid_count}
+        {{:error, :invalid_count}, state}
 
       nil ->
-        {:error, :invalid_count}
+        {{:error, :invalid_count}, state}
     end
   end
 
-  defp apply_pet_bag_add(_state, _pet_item_id, _uid, _slot, _amount, _bag_size),
-    do: {:error, :invalid_count}
+  defp apply_pet_bag_add(state, _pet_item_id, _uid, _slot, _amount, _bag_size),
+    do: {{:error, :invalid_count}, state}
 
   # the source loses its deposit amount (split) or disappears (full removal)
   defp take_from_inventory(state, src, amount) do
@@ -712,7 +712,7 @@ defmodule Ms2ex.Managers.Inventory do
         withdraw(state, row, amount, slot)
 
       _ ->
-        {:error, :invalid_count}
+        {{:error, :invalid_count}, state}
     end
   end
 
@@ -763,33 +763,41 @@ defmodule Ms2ex.Managers.Inventory do
     src = Enum.find(bag, &(&1.id == uid))
 
     if src == nil or src.inventory_slot == dst_slot or dst_slot < 0 do
-      {:error, :invalid_slot}
+      {{:error, :invalid_slot}, state}
     else
       swap_bag_slots(state, src, Enum.find(bag, &(&1.inventory_slot == dst_slot)), dst_slot)
     end
   end
 
+  # a slot swap lands each row in the other's slot: the source's slot is
+  # cleared first (bag slots are unique per owner item, so a direct move
+  # onto an occupied slot collides) and both updates commit together
   defp swap_bag_slots(state, src, dst_row, dst_slot) do
     src_slot = src.inventory_slot
 
-    case Context.Inventory.update_item(src, %{inventory_slot: dst_slot}) do
-      {:ok, moved_src} ->
+    result =
+      Repo.transaction(fn ->
+        case dst_row do
+          %Schema.Item{} = dst_row ->
+            {:ok, _} = Context.Inventory.update_item(src, %{inventory_slot: nil})
+            {:ok, moved_dst} = Context.Inventory.update_item(dst_row, %{inventory_slot: src_slot})
+            {:ok, moved_src} = Context.Inventory.update_item(src, %{inventory_slot: dst_slot})
+            {moved_src, moved_dst}
+
+          nil ->
+            {:ok, moved_src} = Context.Inventory.update_item(src, %{inventory_slot: dst_slot})
+            {moved_src, nil}
+        end
+      end)
+
+    case result do
+      {:ok, {moved_src, moved_dst}} ->
         state = replace_item(state, moved_src)
-        {moved_dst, state} = move_dst_stack(state, dst_row, src_slot)
         state = if moved_dst, do: replace_item(state, moved_dst), else: state
         {{:ok, %{src: moved_src, src_slot: src_slot, dst: moved_dst}}, state}
 
-      error ->
+      {:error, _reason} = error ->
         {error, state}
-    end
-  end
-
-  defp move_dst_stack(_state, nil, _slot), do: {:ok, nil}
-
-  defp move_dst_stack(state, dst_row, slot) do
-    case Context.Inventory.update_item(dst_row, %{inventory_slot: slot}) do
-      {:ok, moved} -> {moved, state}
-      _error -> {nil, state}
     end
   end
 

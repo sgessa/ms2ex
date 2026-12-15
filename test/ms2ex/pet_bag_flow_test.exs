@@ -7,6 +7,7 @@ defmodule Ms2ex.PetBagFlowTest do
   alias Ms2ex.Schema
 
   @potion 20_000_013
+  @potion2 20_000_014
   @bag_owner 999_001
 
   setup {Mimic, :set_mimic_global}
@@ -14,6 +15,13 @@ defmodule Ms2ex.PetBagFlowTest do
   setup do
     stub_metadata(%{
       "item:#{@potion}" => %{
+        limit: %{level: 1, transfer_type: 3},
+        property: %{type: 2},
+        slot_names: [],
+        option: %{constant_id: 0, pick_id: 0, static_id: 0, random_id: 0},
+        stack_limit: 100
+      },
+      "item:#{@potion2}" => %{
         limit: %{level: 1, transfer_type: 3},
         property: %{type: 2},
         slot_names: [],
@@ -35,8 +43,8 @@ defmodule Ms2ex.PetBagFlowTest do
   end
 
   test "a deposit that fits a bag stack updates the stack only", %{character: character} do
-    first = add_item(character, 90)
-    second = add_item(character, 50)
+    first = add_item(character, @potion, 90)
+    second = add_item(character, @potion, 50)
 
     # the inventory merges the two adds: one 100 stack and one 40 stack;
     # 90 of the 100 stack seeds the bag
@@ -53,13 +61,13 @@ defmodule Ms2ex.PetBagFlowTest do
     assert filled.id == seeded.id
     assert filled.amount == 100
     assert source.amount == 30
-    assert bag_rows(character.id) == [{0, 100}]
+    assert bag_rows(character.id) == [{0, @potion, 100}]
   end
 
   test "a deposit overflowing a bag stack fills it and spills into the slot", %{
     character: character
   } do
-    stack = add_item(character, 90)
+    stack = add_item(character, @potion, 90)
 
     # the first deposit empties the inventory stack into the bag
     assert {:ok, %{source: {:delete, _}, bag: {:create, seeded}}} =
@@ -69,7 +77,7 @@ defmodule Ms2ex.PetBagFlowTest do
 
     # a fresh inventory stack: 50 more goes 10 into the seeded stack and
     # 40 into a new bag row
-    refill = add_item(character, 50)
+    refill = add_item(character, @potion, 50)
 
     assert {:ok,
             %{
@@ -84,18 +92,18 @@ defmodule Ms2ex.PetBagFlowTest do
     assert created.location == :pet
     assert created.owner_item_id == @bag_owner
     assert created.inventory_slot == 1
-    assert bag_rows(character.id) |> Enum.sort() == [{0, 100}, {1, 40}]
+    assert bag_rows(character.id) |> Enum.sort() == [{0, @potion, 100}, {1, @potion, 40}]
   end
 
   test "a deposit over a full bag fails and leaves the inventory untouched", %{
     character: character
   } do
-    stack = add_item(character, 90)
+    stack = add_item(character, @potion, 90)
 
     assert {:ok, _} =
              Managers.Inventory.pet_bag_add(character.id, @bag_owner, stack.id, 0, 90, 1)
 
-    refill = add_item(character, 50)
+    refill = add_item(character, @potion, 50)
     uid = refill.id
 
     assert {:error, :bag_full} =
@@ -104,7 +112,75 @@ defmodule Ms2ex.PetBagFlowTest do
     row = Repo.reload!(refill)
     assert row.amount == 50
     assert row.location == :inventory
-    assert bag_rows(character.id) == [{0, 90}]
+    assert bag_rows(character.id) == [{0, @potion, 90}]
+  end
+
+  # a rejected deposit must reply the error and leave the manager healthy
+  # for the next call
+  test "a deposit larger than the source stack is rejected without breaking the manager", %{
+    character: character
+  } do
+    stack = add_item(character, @potion, 40)
+
+    assert {:error, :invalid_count} =
+             Managers.Inventory.pet_bag_add(character.id, @bag_owner, stack.id, 0, 50, 4)
+
+    assert bag_rows(character.id) == []
+    assert Repo.reload!(stack).amount == 40
+  end
+
+  test "moving a bag stack to an empty slot lands it there", %{character: character} do
+    stack = add_item(character, @potion, 90)
+
+    assert {:ok, _} =
+             Managers.Inventory.pet_bag_add(character.id, @bag_owner, stack.id, 0, 90, 4)
+
+    bag_row = hd(Managers.Inventory.pet_bag_items(character.id, @bag_owner))
+
+    assert {:ok, %{src: src, src_slot: 0, dst: nil}} =
+             Managers.Inventory.pet_bag_move(character.id, @bag_owner, bag_row.id, 2)
+
+    assert src.inventory_slot == 2
+    assert bag_rows(character.id) == [{2, @potion, 90}]
+  end
+
+  test "moving a bag stack onto an occupied slot swaps the two rows", %{character: character} do
+    first = add_item(character, @potion, 10)
+
+    assert {:ok, _} =
+             Managers.Inventory.pet_bag_add(character.id, @bag_owner, first.id, 0, 10, 4)
+
+    second = add_item(character, @potion2, 5)
+
+    assert {:ok, _} =
+             Managers.Inventory.pet_bag_add(character.id, @bag_owner, second.id, 1, 5, 4)
+
+    first_row = bag_row_at(character.id, 0)
+
+    assert {:ok, %{src: src, src_slot: 0, dst: dst}} =
+             Managers.Inventory.pet_bag_move(character.id, @bag_owner, first_row.id, 1)
+
+    assert src.inventory_slot == 1
+    assert dst.inventory_slot == 0
+
+    assert bag_rows(character.id) |> Enum.sort() == [{0, @potion2, 5}, {1, @potion, 10}]
+  end
+
+  # an unknown uid (or a same-slot move) must reject without leaving the
+  # manager's state mangled for the next call
+  test "moving an unknown bag stack is rejected without breaking the manager", %{
+    character: character
+  } do
+    stack = add_item(character, @potion, 90)
+
+    assert {:ok, _} =
+             Managers.Inventory.pet_bag_add(character.id, @bag_owner, stack.id, 0, 90, 4)
+
+    # the inventory stack's uid is not a bag row uid
+    assert {:error, :invalid_slot} =
+             Managers.Inventory.pet_bag_move(character.id, @bag_owner, stack.id, 2)
+
+    assert bag_rows(character.id) == [{0, @potion, 90}]
   end
 
   defp insert_character do
@@ -124,8 +200,8 @@ defmodule Ms2ex.PetBagFlowTest do
     })
   end
 
-  defp add_item(character, amount) do
-    item = Context.Items.init(@potion, %{rarity: 1, amount: amount})
+  defp add_item(character, item_id, amount) do
+    item = Context.Items.init(item_id, %{rarity: 1, amount: amount})
     {:ok, result} = Managers.Inventory.add_item(character, item)
 
     # merged adds return the split pair; the created stack is the useful one
@@ -138,6 +214,12 @@ defmodule Ms2ex.PetBagFlowTest do
 
   defp bag_rows(character_id) do
     Managers.Inventory.pet_bag_items(character_id, @bag_owner)
-    |> Enum.map(&{&1.inventory_slot, &1.amount})
+    |> Enum.map(&{&1.inventory_slot, &1.item_id, &1.amount})
+  end
+
+  defp bag_row_at(character_id, slot) do
+    character_id
+    |> Managers.Inventory.pet_bag_items(@bag_owner)
+    |> Enum.find(&(&1.inventory_slot == slot))
   end
 end
