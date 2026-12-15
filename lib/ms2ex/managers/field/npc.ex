@@ -1,6 +1,5 @@
 defmodule Ms2ex.Managers.Field.Npc do
   alias Ms2ex.Context
-  require Logger
   alias Ms2ex.Managers
   alias Ms2ex.Net
   alias Ms2ex.Navigation
@@ -527,10 +526,6 @@ defmodule Ms2ex.Managers.Field.Npc do
       pet_id = Storage.Pets.pet_id_for_npc(npc_id)
       pet_roll = wild_pet_roll?(spawn, npc_id)
 
-      Logger.debug(
-        "spawn cycle #{spawn.spawn_point_id}: npc=#{npc_id} pet_npc=#{inspect(pet_id)} roll=#{pet_roll}"
-      )
-
       cond do
         # pet tutorial maps stage the tameable pet as a plain npc spawn
         pet_id != nil ->
@@ -567,8 +562,6 @@ defmodule Ms2ex.Managers.Field.Npc do
   end
 
   defp spawn_wild_pet(spawn, state, pet_id) do
-    Logger.debug("spawning wild pet #{pet_id} at spawn #{spawn.spawn_point_id}")
-
     case Pet.spawn_wild(state, pet_id, pet_id, spawn.position) do
       {:ok, field_pet, state} ->
         spawned = spawn.spawned_pets ++ [field_pet.object_id]

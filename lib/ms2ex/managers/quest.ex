@@ -7,7 +7,6 @@ defmodule Ms2ex.Managers.Quest do
   """
 
   use GenServer
-  require Logger
 
   alias Ms2ex.Context
   alias Ms2ex.Managers
@@ -384,12 +383,8 @@ defmodule Ms2ex.Managers.Quest do
   def handle_call({:maple_guide, id}, _from, state) do
     reply =
       case Storage.Tables.LearningQuest.get(id) do
-        nil ->
-          Logger.debug("maple guide #{id}: no learningquest entry, ignored")
-          :ok
-
-        entry ->
-          maple_guide_change_field(entry, state)
+        nil -> :ok
+        entry -> maple_guide_change_field(entry, state)
       end
 
     {:reply, reply, state}
@@ -876,23 +871,15 @@ defmodule Ms2ex.Managers.Quest do
   defp maple_guide_change_field(entry, state) do
     {:ok, character} = Managers.Character.lookup(state.character_id)
 
-    Logger.debug(
-      "maple guide #{entry.quest_id}: level=#{character.level} required=#{entry.required_level} " <>
-        "go_to=#{entry.go_to_map_id}/#{entry.go_to_portal_id}"
-    )
-
     cond do
       character.level < entry.required_level ->
-        Logger.debug("maple guide #{entry.quest_id}: level below requirement, ignored")
         :ok
 
       maple_guide_line_completed?(entry.quest_id, state) ->
-        Logger.debug("maple guide #{entry.quest_id}: whole quest line completed, ignored")
         :ok
 
       entry.go_to_map_id == @default_home_map_id ->
         # TODO: migrate to the character's home once residences exist
-        Logger.debug("maple guide #{entry.quest_id}: home map, ignored")
         :ok
 
       true ->
@@ -903,14 +890,9 @@ defmodule Ms2ex.Managers.Quest do
   defp maple_guide_enter(character, entry) do
     case Storage.Maps.get_portal(entry.go_to_map_id, entry.go_to_portal_id) do
       %{position: position, rotation: rotation} ->
-        Logger.debug("maple guide #{entry.quest_id}: entering at portal position")
         Managers.Field.change_field(character, entry.go_to_map_id, position, rotation)
 
       nil ->
-        Logger.debug(
-          "maple guide #{entry.quest_id}: portal #{entry.go_to_portal_id} missing, entering at field spawn"
-        )
-
         Managers.Field.change_field(character, entry.go_to_map_id)
     end
   end
@@ -925,7 +907,6 @@ defmodule Ms2ex.Managers.Quest do
         line_quest_completed?(quest_id, state)
 
       quest_ids ->
-        Logger.debug("maple guide #{entry_id(quest_id)}: line #{inspect(quest_ids)}")
         Enum.all?(quest_ids, fn quest_id -> line_quest_completed?(quest_id, state) end)
     end
   end
@@ -934,13 +915,6 @@ defmodule Ms2ex.Managers.Quest do
     case Managers.Quest.State.get_quest_from_state(quest_id, state) do
       %{state: :completed} -> true
       _quest -> false
-    end
-  end
-
-  defp entry_id(quest_id) do
-    case Storage.Quests.get_meta(quest_id) do
-      %{basic: %{chapter_id: chapter}} -> "q#{quest_id} chapter #{chapter}"
-      _ -> "q#{quest_id}"
     end
   end
 
