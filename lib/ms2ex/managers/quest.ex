@@ -223,8 +223,10 @@ defmodule Ms2ex.Managers.Quest do
   Stops the quest manager. Quest transitions write through, and pending
   condition-counter changes are flushed on stop, so nothing is lost.
   """
-  def stop(character_id) do
-    case Process.whereis(process_name(character_id)) do
+  def stop(%Schema.Character{id: id}), do: stop(id)
+
+  def stop(id) when is_integer(id) do
+    case Process.whereis(process_name(id)) do
       nil -> :ok
       pid -> GenServer.stop(pid)
     end
