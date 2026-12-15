@@ -389,7 +389,7 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
       %{} = range ->
         HitRange.covered?(
           npc.position,
-          face_toward(npc.position, target_position, npc.rotation),
+          Movement.face_toward(npc.position, target_position, npc.rotation),
           range,
           target_position
         )
@@ -562,7 +562,7 @@ defmodule Ms2ex.Managers.Field.Npc.Battle do
       # the swing's volume follows the caster's aim at the target's live
       # position — the same aim the cast gate tested, so a target that
       # moves through the windup stays inside the lane it entered
-      aim = face_toward(npc.position, target_position, npc.rotation)
+      aim = Movement.face_toward(npc.position, target_position, npc.rotation)
       victims = HitRange.resolve_victims(npc, field_state, firing_attack, aim)
 
       hits =
