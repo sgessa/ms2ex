@@ -117,15 +117,18 @@ defmodule Ms2ex.Managers.Character.Revival do
     |> Map.get(:death_penalty, false)
   end
 
+  @doc "Whether the character is still inside its death penalty window."
+  @spec penalty_active?(Schema.Character.t()) :: boolean()
+  def penalty_active?(character) do
+    Map.get(character, :death_tick, 0) not in [0, nil] and
+      Ms2ex.sync_ticks() <= character.death_tick
+  end
+
   # the death counter restarts once the previous penalty window has expired,
   # so repeat deaths only stack (and only darken the tomb) while a penalty is
   # still active
   defp previous_death_count(character) do
-    expired? =
-      Map.get(character, :death_tick, 0) in [0, nil] or
-        Ms2ex.sync_ticks() > character.death_tick
-
-    if expired?, do: 0, else: Map.get(character, :death_count, 0)
+    if penalty_active?(character), do: Map.get(character, :death_count, 0), else: 0
   end
 
   defp revive_dead(character) do

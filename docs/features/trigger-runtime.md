@@ -41,8 +41,12 @@ Int-list arguments accept single ids, comma lists and inclusive ranges
   set_pc_emotion_loop / set_pc_emotion_sequence, move_user (same-map
   teleport via navmesh validation; cross-map field change where the
   destination portal id is a hint — falls back to its return portal or
-  default spawn), move_user_path (invisible follow-dummy walks the patrol,
-  the client walks the player behind it), create_item (fixed-position,
+  default spawn; a same-map teleport also ends a carry still walking
+  the moved player — the follow dummy despawns, held guides release,
+  and the new position is tracked, so a skipped cutscene cannot pull
+  the player back onto the route afterwards), move_user_path (invisible
+  follow-dummy walks the patrol, the client walks the player behind it),
+  create_item (fixed-position,
   unowned field item from a named id or the spawn point's drop box)
 - world: set_portal, set_ladder (ladder visibility + climb-in animation —
   ladders are not projected, the update reaches the client by id), guide_event,

@@ -99,18 +99,40 @@ model's rig is cancelled before it starts, rather than landing damage
 with no animation. Each motion's playback length (time divided by its
 `sequence_speed`; fixed 1s stand-in without animation timing) drives the
 swing's timing: the hit lands at the firing motion's keyframe and the
-mob stays occupied until the whole playback ends. The firing attack is the
-first projectile-carrying attack of the motion set (later motions often
-fire the actual shot while earlier ones are pure windups), falling back
-to the first attack; the hit lands at that attack's animation keyframe
+mob stays occupied until the whole playback ends. The firing attack is
+chosen among the attacks that deal damage (`damage.count > 0` — a windup
+motion's own attack carries none, and letting it resolve the swing would
+end the swing before its striking motion ever plays): the first
+projectile-carrying one of those (later motions often fire the actual
+shot while earlier ones are pure windups), else the first of them; the
+hit lands at that attack's animation keyframe
 (resolved from the attack's `point` name against the sequence's keyframe
-times, 40% of the motion's playback as the stand-in) and damage only
-applies when the target is still within that attack's range plus 60
-slack, otherwise the swing whiffs (the gate still runs). The swing owns
-the mob until its playback ends: the next swing starts only after both
-the playback and the 750ms cooldown floor elapse, and the firing
-motion's animation is held through the resolve until the playback ends,
-then settles into Attack_Idle_A (fallback Idle_A).
+times, 40% of the motion's playback as the stand-in) and the swing
+resolves against the attack's hit volume: every player standing inside
+it takes the hit, up to the attack's target count — boxes and frustums
+project along the aim the caster holds at the release (its turn toward
+the target's live position — the same aim the cast gate tested, so a
+target that moves through the windup stays inside the lane it entered),
+cylinders reach in every
+direction. A swing only starts when the aggro target stands inside the
+volume as the cast will orient it (facing them); an empty volume at the
+keyframe — the target escaped the swing's reach during the windup —
+whiffs silently: no victim, no damage, and the target-less release
+record draws no seed (the client has no aim source for it). The
+swing owns the mob until its playback ends: the next swing starts only
+after both the playback and the 750ms cooldown floor elapse, and the
+firing motion's animation is held through the resolve until the playback
+ends, then settles into Attack_Idle_A (fallback Idle_A).
+
+The firing attack's on-hit effect entries ride the hit: splash entries
+detonate as cubes around the landing point, the rest attach directly to
+whoever their skill target resolves to (the victim for hostile hits, the
+mob itself for on-hit self-buffs) as buffs — the client renders what the
+effect carries (a `stun` property locks the victim for the buff's
+window). Entries keyed to the damage landing fire only when the hit
+actually dealt damage, and an entry's buff-presence condition (on the
+owner, caster or target) gates the attachment against the victim's live
+buffs.
 
 A swing is presented on two channels: a skill-use record initiates the
 cast (the client's skill system owns the playback — later motions are
@@ -139,31 +161,52 @@ indices alongside the skill id. One cast uid threads through the whole
 swing — the skill-use that starts it, the launch records, and the
 damage that resolves it — because the client pairs them by that id: a
 skill whose damage never carries its uid never closes and the actor
-stays locked in the skill (its idle and walk stop playing).
+stays locked in the skill (its idle and walk stop playing). Each later
+motion is announced once, at its boundary, under its own id (cast uid
+plus motion point) — the boundary stays consumed once announced, so the
+record never repeats. A cast's record ids derive from the mob's id plus
+the cast's tick, so they never repeat across re-engagements either —
+the counter a battle carries resets on every re-engage, and the client
+drops a skill-use whose id it has already seen.
 
 When the firing attack carries a magic path, the hit reaches clients as
-a SkillDamage target record first (one packet per magic-path segment,
-before the damage numbers): that is what spawns the projectile visual.
+a SkillDamage target record first (one record per victim, before the
+damage numbers): that is what spawns the projectile visual.
 The record's direction is the world unit shot direction toward the
-victim at release.
+victim at release — the client derives the seed's whole flight from it:
+its aim point starts on that line (launch point plus direction over the
+path's distance), and the seed steers toward its aim point every frame.
+The record's uid (2 + the victim's index within the swing) is the key
+the client files the seed's flight model under; the damage record
+repeats the cast's uid and that record uid as its first two longs, which
+is the client's destroy key — that is what kills the seed when its hit
+lands instead of letting it fly on to the line's end. The record's tick
+anchors at the cast's start, like the skill-use's: the client gates a
+seed's first frame on its own clock reaching that tick, so a
+resolve-time tick leaves the seed waiting whenever the client-server
+clock sync lag beats the packet's transit — the windup's whole span is
+the margin.
 
-How the client flies (and aims) the projectile comes from the magic
-path's lookAtType, which decides the record's target id and how damage
-resolves:
+What the record's target id decides is whether that aim point keeps
+moving: a named target keeps re-aiming at that actor's live position
+while the path's traceTargetDuration lets it (an absent value traces
+indefinitely), and a zero target leaves the aim point frozen on the
+launch line — a straight, dodgeable shot. The path's lookAtType only
+pitches the projectile model, never the steering.
 
-- lookAtType 1 (aimed shots, ~17% of segments) fly at — and chase — the
-  actor named in the record's target id: the record carries the victim,
-  and the damage applies when the flight time (segment velocity over the
-  launch distance) elapses — whiffed only if the victim left the field
-  or the attack's reach. Without the victim id these paths have no aim
-  source at all and fly a fixed off-target line.
-- lookAtType 0/2 (fixed-line shots, the majority) are fire-and-forget:
-  the record's target id stays zero and the field simulates the flight
-  per tick along the fixed launch line. The damage lands only when the
-  flight actually reaches the victim's live position (impact radius
-  150), so sidestepping the line dodges the shot; a flight that covers
-  its max distance without colliding despawns harmlessly — but still
-  detonates its on-hit effects where it lands.
+ms2ex releases every shot unanchored except arrows: an attack whose
+`arrow.overlap` is set carries its victim in the record (the client
+renders the arrow chasing onto them) and its damage lands when the
+flight timer elapses — the field lands the impact when it arrives,
+whiffed only if the victim left the field or the attack's reach.
+Every other shot releases with target zero and the field simulates the
+flight per tick along the record's launch line. The damage lands only
+when the flight actually reaches the victim's live position (impact
+radius 40, tested against the whole movement step so fast shots cannot
+tunnel through a body between ticks), so sidestepping the line dodges
+the shot; a flight that covers
+its max distance without colliding despawns harmlessly — but still
+detonates its on-hit effects where it lands.
 
 Some attacks carry no direct damage at all (rate 0) and deliver it
 through on-hit effect skills instead: the goblin's thrown bomb flies as
@@ -339,15 +382,35 @@ until the AI-tree runtime lands.
 
 ## Known gaps
 
+- The client sometimes does not render a released seed while the local
+  player moves: the records are byte-identical to the ones that render
+  (verified with decoded wire logs — every swing's release goes out with
+  a unique cast id, per-victim record uid, sane aim, cast-anchored tick),
+  the drop is movement-correlated (a standing player sees every seed),
+  and flat terrain rules out the client's terrain raycast. The remaining
+  unknown lives inside the client's spawn chain — the next step is
+  instrumenting its target-record handler and magic spawn path.
+- Attack cadence is the flat 750ms cooldown floor plus the swing's
+  playback; retail paces swings through the mob's AI script — per-node
+  cooldowns of seconds and post-attack standbys (e.g. the "A Simple Job"
+  chimera swings every ~3.7s in ms2ex where retail gates it to one chain
+  per several seconds). The fix is the AI-script runtime: project AI
+  scripts into docs, drive the mob through its node graph, and gate
+  swings on the real node cooldowns — landable in stages (projection and
+  the cadence nodes first, the remaining node types after).
 - Mobs always swing their first skill; retail mobs rotate through their
   skill list per their AI script (with per-node cooldowns and approach
   distances).
+- Motions after the hitting motion never announce: a swing whose
+  striking motion is not its last stops announcing at the hit, and the
+  windup motion's own attack never fires (retail fires it — no damage,
+  but it renders its projectile and applies its on-hit effects).
 - A firing motion's later attack points never fire: multi-hit flails
   (several attack points, each with its own rate) resolve only their
-  first hit.
-- Melee swings land only on the aggro target; retail resolves every
-  player standing in the firing attack's range cube (the attack's target
-  count caps it).
+  first hit, so a victim takes one hit per swing where retail takes one
+  per point.
 - Motions with a move distance never lunge the mob forward mid-swing.
-- On-hit effects without a splash (stuns, slows, knockbacks riding the
-  attack's effect list) are dropped; only splash detonations fire.
+- On-hit entry conditions are evaluated only against buff presence
+  (owner/caster/target) — the ingest projects no other begin-condition
+  aspects (none are populated on attack entries today; re-audit with the
+  ingest's --survey-attack-conditions probe before assuming a new one).

@@ -97,4 +97,22 @@ defmodule Ms2ex.CarryFinishTest do
 
     assert Npc.finish_carry(state, dummy) == state
   end
+
+  test "a carry cancelled before its queued finish leaves the player alone" do
+    dummy = %Types.FieldNpc{
+      object_id: 99,
+      follow_character_id: 77,
+      patrol: %{
+        waypoints: [
+          %{position: %{x: 500, y: 0, z: 0}},
+          %{position: %{x: 1000, y: 0, z: 0}}
+        ]
+      }
+    }
+
+    # the dummy was already despawned by a scripted teleport
+    state = %{map_id: 52_000_101, players: %{77 => 5}, npcs: %{}}
+
+    assert Npc.finish_carry(state, dummy) == state
+  end
 end

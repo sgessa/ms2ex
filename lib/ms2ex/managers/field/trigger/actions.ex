@@ -1106,15 +1106,18 @@ defmodule Ms2ex.Managers.Field.Trigger.Actions do
     if Navigation.valid_position?(state.map_id, portal.position) do
       character = %{character | position: portal.position}
       Managers.Character.call(character, {:update, character})
-      Managers.Field.Trigger.track_position(state, character.id, portal.position)
 
       Net.SenderSession.push(
         character,
         Packets.UserMoveByPortal.bytes(character, portal.position, portal.rotation)
       )
-    end
 
-    state
+      state
+      |> Managers.Field.Trigger.track_position(character.id, portal.position)
+      |> Managers.Field.Npc.cancel_carry(character.id)
+    else
+      state
+    end
   end
 
   defp move_player(state, character, map_id, portal) do

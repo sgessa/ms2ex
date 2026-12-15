@@ -5,6 +5,11 @@ authenticates (`RESPONSE_LOGIN`), receives the character list, and then
 manages characters through `CHARACTER_MANAGEMENT` requests until it selects
 one and migrates to the game server.
 
+An account is single-session: while its registered session still has live
+pids, `RESPONSE_LOGIN` fails with `:already_logged_in`. Once every session
+pid has exited, the account can log in again, and each successful login
+re-registers the account in the session registry.
+
 ## Character list
 
 The list is streamed as a packet set: `CharacterMaxCount` (unlocked/total

@@ -70,6 +70,27 @@ defmodule Ms2ex.Managers.Field.Buff do
     end
   end
 
+  # a friendly attack's effects land on every player it reached (a heal's
+  # recovery, Reload's spirit); splash entries spawn regions instead
+  def apply_attack_effects(skill_cast, owner, state) do
+    skill_cast
+    |> Types.SkillCast.attack_skills()
+    |> Enum.reject(&Map.get(&1, :has_splash, false))
+    |> Enum.reduce(state, fn effect, state ->
+      {_buff, state} =
+        add_effect_buff_for(
+          effect.id,
+          effect.level,
+          skill_cast.caster,
+          owner,
+          state,
+          Map.get(effect, :overlap_count, 0)
+        )
+
+      state
+    end)
+  end
+
   # removes a buff and unregisters it from the field's active set; a non-forced
   # removal reschedules when the buff was refreshed since its timer was set
   def remove_buff(buff_id, state, force \\ false) do

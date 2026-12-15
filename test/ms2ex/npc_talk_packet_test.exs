@@ -52,4 +52,39 @@ defmodule Ms2ex.NpcTalkPacketTest do
     assert button == 0x6
     assert packet == <<>>
   end
+
+  describe "continue frames walk script pages" do
+    defp continue_frame(talk_type, quest_id, state, index) do
+      decoded =
+        Packets.Decoder.decode(:send, Packets.NpcTalk.continue(talk_type, quest_id, state, index))
+
+      assert decoded.rest == <<>>
+      assert decoded.command == :continue
+      assert %{talk_type: ^talk_type, quest_id: ^quest_id} = decoded.fields
+
+      {decoded.fields.state_id, decoded.fields.index, decoded.fields.button}
+    end
+
+    defp page(distractors \\ []), do: %{text: "t", button_type: 0, distractors: distractors}
+
+    test "every page but the last offers next" do
+      state = %{type: :script, id: 40, contents: [page(), page()]}
+
+      assert continue_frame(0x02, 0, state, 0) == {40, 0, 0x4}
+      assert continue_frame(0x02, 0, state, 1) == {40, 1, 0x3}
+    end
+
+    test "a page with distractors offers the selectable options" do
+      state = %{type: :script, id: 30, contents: [page([%{goto: [31], goto_fail: []}])]}
+
+      assert continue_frame(0x02, 0, state, 0) == {30, 0, 0x9}
+    end
+
+    test "quest states keep their band button on the last page only" do
+      state = %{type: :quest, id: 300, contents: [page(), page()]}
+
+      assert continue_frame(0x04, 94_000_272, state, 0) == {300, 0, 0x4}
+      assert continue_frame(0x04, 94_000_272, state, 1) == {300, 1, 0x7}
+    end
+  end
 end

@@ -16,7 +16,8 @@ started.
 - [Field manager](features/field-manager.md) — [Partial]
 - [Instanced maps](features/instanced-maps.md) — [Partial]
 - [Player death & revive](features/player-death-revive.md) — [Partial]
-- [Mob AI: aggro, chase & attack](features/mob-ai.md) — [Partial]
+- [Mob AI: aggro, chase & attack](features/mob-ai.md) — [Partial] (known issue: the client
+  intermittently drops released projectile records while the player moves)
 - [Damage pipeline](features/damage-pipeline.md) — [Partial]
 - [Mob spawn cycles](features/mob-spawn-cycles.md) — [Partial]
 
@@ -29,7 +30,7 @@ started.
 - [Achievements & trophies](features/achievements.md) — [Partial]
 - [Trigger-script runtime](features/trigger-runtime.md) — [Partial]
 - [Character tutorial](features/character-tutorial.md) — [Partial]
-- [Guild system](features/guild-system.md) — [Partial]
+- [Guild system](features/guild-system.md) — [Partial] (recall works; buffs/arcade/events open)
 - [Housing & UGC cube system](features/housing-ugc-cubes.md) — [Open]
 - [User generated content](features/ugc.md) — [Partial]
 - [Music performances](features/music-performances.md) — [Partial]
@@ -37,12 +38,14 @@ started.
 - [Item boxes & use-item functions](features/item-boxes.md) — [Partial]
 - [NPC shops (vendors)](features/shops.md) — [Partial]
 - [Bank storage](features/storage.md) — [Partial]
+- [Meret Market (premium shop)](features/meret-market.md) — [Partial]
 - [Item systems: gem sockets, pet items, gacha](features/item-systems.md) — [Open]
 - [Pets](features/pets.md) — [Partial]
 - [Premium Club](features/premium-club.md) — [Partial]
 - [Badge system](features/badge-system.md) — [Partial]
 - [Name-tag insignias](features/insignia.md) — [Partial]
 - [Party damage meter](features/party-dps-meter.md) — [Partial]
+- [Party](features/party.md) — [Partial] (recall works; wedding recall open)
 
 ## P3 — Client parity & serialization
 
@@ -55,6 +58,8 @@ started.
 - [Character-owned inventory manager](features/inventory-manager.md) — [Partial]
 - [Metadata-free manager state](features/metadata-free-state.md) — [Partial]
 - [Code organization](features/code-organization.md) — [Partial]
+- [Manager state persistence](features/manager-persistence.md) — [Open]
+  (design documented; vendor buy-back durability is the first consumer)
 
 ---
 

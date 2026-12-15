@@ -1290,6 +1290,49 @@ defmodule Ms2ex.TriggerRuntimeTest do
     assert change_map.position == %Ms2ex.Types.Coord{x: 5091, y: -1209, z: 1525}
   end
 
+  test "a same-map move_user ends the carry still walking the moved player" do
+    stub_metadata(%{
+      "map:63000041" => %{
+        portals: [
+          %{id: 2, position: %{x: 564, y: -3, z: 1950}, rotation: %{x: 0, y: 0, z: 134}}
+        ]
+      }
+    })
+
+    Mimic.stub(Ms2ex.Managers.Character, :call, fn
+      _id, :lookup -> {:ok, %Ms2ex.Schema.Character{id: 1}}
+      _id, _message -> :ok
+    end)
+
+    Mimic.stub(Ms2ex.Net.SenderSession, :push, fn _character, _packet -> :ok end)
+
+    # the cutscene's carry is still walking the player along its route
+    dummy = %Ms2ex.Types.FieldNpc{
+      object_id: 900,
+      follow_character_id: 1,
+      patrol: %{waypoints: [], index: 0, despawn_on_finish?: true}
+    }
+
+    state =
+      base_state()
+      |> Map.put(:map_id, 63_000_041)
+      |> Map.put(:players, %{1 => 60_100_000})
+      |> Map.put(:path_move_active, true)
+      |> Map.put(:npcs, %{900 => dummy})
+      |> put_in([:trigger_scripts, "tutorial", :states, "wait", :on_enter], [
+        %{name: "move_user", args: %{map_id: "63000041", portal_id: "2"}}
+      ])
+      |> tick()
+
+    # the dummy is gone, so its route can no longer end by pulling the
+    # player back to the route's endpoint, and held guides are released
+    assert state.npcs == %{}
+    refute state.path_move_active
+
+    assert state.player_positions[1].position ==
+             Ms2ex.Storage.Maps.get_portal(63_000_041, 2).position
+  end
+
   # -- helpers ---------------------------------------------------------
 
   defp base_state do
