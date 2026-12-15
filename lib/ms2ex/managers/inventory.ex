@@ -102,9 +102,9 @@ defmodule Ms2ex.Managers.Inventory do
   def pet_bag_remove(character_id, pet_item_id, uid, slot, amount),
     do: call(character_id, {:pet_bag_remove, pet_item_id, uid, slot, amount})
 
-  @doc "Swaps a bag stack into `dst_slot` within the bag."
-  def pet_bag_move(character_id, pet_item_id, uid, dst_slot),
-    do: call(character_id, {:pet_bag_move, pet_item_id, uid, dst_slot})
+  @doc "Swaps a bag stack into `dst_slot`, bounded by the bag's slot count."
+  def pet_bag_move(character_id, pet_item_id, uid, dst_slot, bag_size),
+    do: call(character_id, {:pet_bag_move, pet_item_id, uid, dst_slot, bag_size})
 
   @doc "Adds an item, mailing it when the relevant inventory tab is full."
   def add_item_or_mail(%Schema.Character{} = character, item) do
@@ -316,8 +316,8 @@ defmodule Ms2ex.Managers.Inventory do
     {:reply, result, state}
   end
 
-  def handle_call({:pet_bag_move, pet_item_id, uid, dst_slot}, _from, state) do
-    {result, state} = apply_pet_bag_move(state, pet_item_id, uid, dst_slot)
+  def handle_call({:pet_bag_move, pet_item_id, uid, dst_slot, bag_size}, _from, state) do
+    {result, state} = apply_pet_bag_move(state, pet_item_id, uid, dst_slot, bag_size)
     {:reply, result, state}
   end
 
@@ -758,11 +758,11 @@ defmodule Ms2ex.Managers.Inventory do
     state
   end
 
-  defp apply_pet_bag_move(state, pet_item_id, uid, dst_slot) do
+  defp apply_pet_bag_move(state, pet_item_id, uid, dst_slot, bag_size) do
     bag = pet_bag_rows(state, pet_item_id)
     src = Enum.find(bag, &(&1.id == uid))
 
-    if src == nil or src.inventory_slot == dst_slot or dst_slot < 0 do
+    if src == nil or src.inventory_slot == dst_slot or dst_slot < 0 or dst_slot >= bag_size do
       {{:error, :invalid_slot}, state}
     else
       swap_bag_slots(state, src, Enum.find(bag, &(&1.inventory_slot == dst_slot)), dst_slot)

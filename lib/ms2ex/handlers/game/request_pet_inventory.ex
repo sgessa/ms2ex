@@ -80,7 +80,13 @@ defmodule Ms2ex.GameHandlers.RequestPetInventory do
   defp handle_command(_command, _packet, _character), do: :ok
 
   defp move_bag_stack(character, pet, item_uid, dst_slot) do
-    case Managers.Inventory.pet_bag_move(character.id, pet.item.id, item_uid, dst_slot) do
+    case Managers.Inventory.pet_bag_move(
+           character.id,
+           pet.item.id,
+           item_uid,
+           dst_slot,
+           pet.pet.item_slots
+         ) do
       {:ok, %{src: src, src_slot: src_slot, dst: dst}} ->
         dst_uid = if dst, do: dst.id, else: 0
         push(character, Packets.PetInventory.move(dst_uid, src_slot, src.id, dst_slot))

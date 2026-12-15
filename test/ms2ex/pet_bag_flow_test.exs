@@ -138,7 +138,7 @@ defmodule Ms2ex.PetBagFlowTest do
     bag_row = hd(Managers.Inventory.pet_bag_items(character.id, @bag_owner))
 
     assert {:ok, %{src: src, src_slot: 0, dst: nil}} =
-             Managers.Inventory.pet_bag_move(character.id, @bag_owner, bag_row.id, 2)
+             Managers.Inventory.pet_bag_move(character.id, @bag_owner, bag_row.id, 2, 4)
 
     assert src.inventory_slot == 2
     assert bag_rows(character.id) == [{2, @potion, 90}]
@@ -158,12 +158,27 @@ defmodule Ms2ex.PetBagFlowTest do
     first_row = bag_row_at(character.id, 0)
 
     assert {:ok, %{src: src, src_slot: 0, dst: dst}} =
-             Managers.Inventory.pet_bag_move(character.id, @bag_owner, first_row.id, 1)
+             Managers.Inventory.pet_bag_move(character.id, @bag_owner, first_row.id, 1, 4)
 
     assert src.inventory_slot == 1
     assert dst.inventory_slot == 0
 
     assert bag_rows(character.id) |> Enum.sort() == [{0, @potion2, 5}, {1, @potion, 10}]
+  end
+
+  test "moving a bag stack past the bag's slots is rejected", %{character: character} do
+    stack = add_item(character, @potion, 90)
+
+    assert {:ok, _} =
+             Managers.Inventory.pet_bag_add(character.id, @bag_owner, stack.id, 0, 90, 4)
+
+    bag_row = hd(Managers.Inventory.pet_bag_items(character.id, @bag_owner))
+
+    # the bag holds four slots; slot 4 is out of bounds
+    assert {:error, :invalid_slot} =
+             Managers.Inventory.pet_bag_move(character.id, @bag_owner, bag_row.id, 4, 4)
+
+    assert bag_rows(character.id) == [{0, @potion, 90}]
   end
 
   # an unknown uid (or a same-slot move) must reject without leaving the
@@ -178,7 +193,7 @@ defmodule Ms2ex.PetBagFlowTest do
 
     # the inventory stack's uid is not a bag row uid
     assert {:error, :invalid_slot} =
-             Managers.Inventory.pet_bag_move(character.id, @bag_owner, stack.id, 2)
+             Managers.Inventory.pet_bag_move(character.id, @bag_owner, stack.id, 2, 4)
 
     assert bag_rows(character.id) == [{0, @potion, 90}]
   end
