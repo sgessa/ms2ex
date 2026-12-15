@@ -99,6 +99,32 @@ defmodule Ms2ex.FieldPetWildTest do
     assert pet.position.y == -1000
   end
 
+  test "a zero-point hit leaves a wild pet untouched" do
+    pet = wild_pet(1, %Types.Coord{x: 1000, y: -1000, z: 0}, 4_000)
+    state = %{pets: %{60_000_001 => pet}, topic: "test-topic"}
+
+    # a regular skill grazing the pet must not reset its abandonment window
+    assert {:miss, state} = Pet.apply_taming_hit(state, 60_000_001, 100, 0, 500_000)
+
+    assert state.pets[60_000_001].taming_points == 4_000
+    assert state.pets[60_000_001].last_tame_at == 0
+  end
+
+  test "the ready transition fires only when the gauge fills" do
+    filling = wild_pet(1, %Types.Coord{x: 1000, y: -1000, z: 0}, 9_000)
+    full = wild_pet(1, %Types.Coord{x: 1000, y: -1000, z: 0}, 10_000)
+
+    state = %{pets: %{60_000_001 => filling}, topic: "test-topic"}
+
+    assert {:ready, true, state} = Pet.apply_taming_hit(state, 60_000_001, 100, 1_000, 500_000)
+    assert state.pets[60_000_001].taming_points == 10_000
+
+    # a hit landing on an already-full gauge does not re-fire the fill
+    state = %{pets: %{60_000_001 => full}, topic: "test-topic"}
+
+    assert {:ready, false, _state} = Pet.apply_taming_hit(state, 60_000_001, 100, 1_000, 500_000)
+  end
+
   test "a pet at or above the capture gauge traces to the player and holds in snare reach" do
     {map_id, xblock} = unique_map()
     stub_world(map_id, xblock)

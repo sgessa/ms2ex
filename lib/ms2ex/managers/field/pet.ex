@@ -378,9 +378,14 @@ defmodule Ms2ex.Managers.Field.Pet do
   @doc "Applies a taming hit to a live wild pet; caps at the ready threshold."
   def apply_taming_hit(state, object_id, caster_object_id, points, now) do
     case Map.get(state.pets, object_id) do
-      %Types.FieldPet{owner_character_id: nil, dead?: false} = pet ->
+      # only a taming hit lands: any other skill grazing the pet changes
+      # nothing — not the gauge, not the abandonment window
+      %Types.FieldPet{owner_character_id: nil, dead?: false} = pet when points > 0 ->
         max_point = taming_max_point()
         new_points = min(pet.taming_points + points, max_point)
+        # the condition fires when the gauge fills, not on hits landing on an
+        # already-full gauge (decay can drain and re-fill it — that refills)
+        became_ready = pet.taming_points < max_point and new_points == max_point
         pet = %{pet | taming_points: new_points, last_tame_at: now}
 
         Field.broadcast(
@@ -389,7 +394,7 @@ defmodule Ms2ex.Managers.Field.Pet do
         )
 
         state = put_in(state, [:pets, object_id], pet)
-        {:ready, new_points == max_point, state}
+        {:ready, became_ready, state}
 
       _ ->
         {:miss, state}
