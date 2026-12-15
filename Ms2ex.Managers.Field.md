@@ -237,6 +237,14 @@ See `Supervisor`.
 Broadcasts a tombstone with zero hits remaining and removes it (when its
 owner revives); clients tear down the tombstone entity.
 
+# `complete_capture`
+
+Capture consequences for a snared wild pet: the tame-a-pet quest
+condition, the pet's death animation, the pet item dropped as a field
+item locked to the tamer, and the corpse removal after the death window.
+Runs inside the field process (the trap splash path calls it from the
+region tick).
+
 # `confirm_banner`
 
 ```elixir
@@ -245,6 +253,20 @@ owner revives); clients tear down the tombstone entity.
 ```
 
 Confirms an artwork upload, storing the rendered image on its slot.
+
+# `despawn_pet`
+
+```elixir
+@spec despawn_pet(Ms2ex.Schema.Character.t()) :: :ok | :error
+```
+
+Removes the character's summoned pet from their current field.
+
+# `despawn_wild_pets`
+
+Removes wild pet actors from the field state, frees their spawn points'
+population slots and broadcasts the removal. Runs in the field process
+(captures and the abandonment sweep both end here).
 
 # `drop_item`
 
@@ -323,6 +345,10 @@ missing instance id is the map's shared field (instance 0).
 Generates a unique field process name from a map ID, channel ID and
 instance ID. Instance 0 is the shared field of the map on the channel;
 instanced maps (see `Storage.Tables.InstanceFields`) carry their own id.
+
+# `force_capture`
+
+Forced taming (the trap candy) captures regardless of the gauge.
 
 # `friendly_targets`
 
@@ -436,6 +462,15 @@ Looks up the instrument a character is currently playing.
 
 Looks up an npc by object id in the character's field.
 
+# `lookup_pet`
+
+```elixir
+@spec lookup_pet(Ms2ex.Schema.Character.t(), integer()) ::
+  {:ok, Ms2ex.Types.FieldPet.t()} | :error
+```
+
+Looks up a wild or summoned pet by object id in the character's field.
+
 # `modify_buff_duration`
 
 ```elixir
@@ -490,6 +525,13 @@ The character picks up a liftable prop with the interact key.
 ```
 
 The character places a held liftable at a grid tile.
+
+# `register_pet`
+
+Registers a summoned pet on field state: allocates the object id and
+broadcasts the add to everyone on the field. Runs in the field process
+(the add-pet call, and the character-add path for a pet whose owner
+just entered).
 
 # `remove_effect_buff`
 
@@ -572,6 +614,27 @@ solo instance's declared return is skipped.
 
 The player pressed the cutscene skip button.
 
+# `snare_pet`
+
+```elixir
+@spec snare_pet(Ms2ex.Schema.Character.t(), integer(), integer()) ::
+  {:captured, Ms2ex.Types.FieldPet.t()}
+  | {:not_ready | :miss, nil | Ms2ex.Types.FieldPet.t()}
+```
+
+A snare (trap skill) hit on a ready wild pet captures it.
+
+# `spawn_pet`
+
+```elixir
+@spec spawn_pet(Ms2ex.Schema.Character.t()) ::
+  {:ok, Ms2ex.Types.FieldPet.t()} | :error
+```
+
+Registers a summoned pet on the character's current field. The field
+allocates the object id, broadcasts the add to everyone on it, and
+returns the id to the caller (the pet manager).
+
 # `start_performance`
 
 ```elixir
@@ -598,6 +661,15 @@ Subscribes the current process to a character's field events.
 Pulls a party member onto the summoner's exact field: same map, channel
 and instance, at the summoner's position — a fresh instance allocation
 would strand them in a private copy of the map.
+
+# `tame_pet`
+
+```elixir
+@spec tame_pet(Ms2ex.Schema.Character.t(), integer(), integer(), integer()) ::
+  {:hit, integer()} | {:captured, Ms2ex.Types.FieldPet.t()} | {:miss, :no_pet}
+```
+
+Applies a taming hit to a wild pet; captures it at the taming cap.
 
 # `targets_in_prism`
 

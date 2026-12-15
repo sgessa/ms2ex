@@ -12,7 +12,7 @@
 
     <link rel="stylesheet" href="dist/html-elixir-NHQLCD6Y.css" />
 
-    <script defer src="dist/sidebar_items-33D5F6CA.js"></script>
+    <script defer src="dist/sidebar_items-80423184.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-Y2MUTVIN.js"></script>
 
@@ -409,6 +409,48 @@ slot is cleared.</p></div>
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#pet_bag_add/6" data-no-tooltip="" translate="no">pet_bag_add(character_id, pet_item_id, uid, slot, amount, bag_size)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Deposits <code class="inline">amount</code> of the inventory item <code class="inline">uid</code> into a pet bag at <code class="inline">slot</code>.
+Stacks onto an existing bag stack when possible; <code class="inline">bag_size</code> bounds the
+bag's slot space.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#pet_bag_items/2" data-no-tooltip="" translate="no">pet_bag_items(character_id, pet_item_id)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The items inside a pet's bag, sorted by slot.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#pet_bag_move/5" data-no-tooltip="" translate="no">pet_bag_move(character_id, pet_item_id, uid, dst_slot, bag_size)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Swaps a bag stack into <code class="inline">dst_slot</code>, bounded by the bag's slot count.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#pet_bag_remove/5" data-no-tooltip="" translate="no">pet_bag_remove(character_id, pet_item_id, uid, slot, amount)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Withdraws <code class="inline">amount</code> of the bag stack <code class="inline">uid</code> back into the inventory at <code class="inline">slot</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#sort_tab/2" data-no-tooltip="" translate="no">sort_tab(character, tab)</a>
 
       </div>
@@ -512,7 +554,7 @@ flows notify the quest manager themselves (see
       <h1 class="signature" translate="no">add_item_or_mail(character, item)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L88" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L110" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -534,7 +576,7 @@ flows notify the quest manager themselves (see
       <h1 class="signature" translate="no">add_to_state(state, item)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L221" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L243" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -600,7 +642,7 @@ flows notify the quest manager themselves (see
       <h1 class="signature" translate="no">apply_consume_item_amounts(state, consumables)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L557" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L822" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -622,7 +664,7 @@ flows notify the quest manager themselves (see
       <h1 class="signature" translate="no">bind(item)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L217" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L239" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -672,7 +714,7 @@ flows notify the quest manager themselves (see
       <h1 class="signature" translate="no">can_expand_tab?(character, tab)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L178" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L200" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -740,7 +782,7 @@ flows notify the quest manager themselves (see
       <h1 class="signature" translate="no">consume(item, consumed \\ 1)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L123" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L145" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -771,7 +813,7 @@ flows notify the quest manager themselves (see
       <h1 class="signature" translate="no">consume_amounts_from_state(state, consumables)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L236" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L258" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -793,7 +835,7 @@ flows notify the quest manager themselves (see
       <h1 class="signature" translate="no">consume_from_state(state, item, consumed)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L225" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L247" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -815,7 +857,7 @@ flows notify the quest manager themselves (see
       <h1 class="signature" translate="no">consume_item_amount(character, item_id, amount)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L134" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L156" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -846,7 +888,7 @@ flows notify the quest manager themselves (see
       <h1 class="signature" translate="no">consume_item_amounts(character, consumables)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L149" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L171" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -877,7 +919,7 @@ completion counter no longer matches the live inventory in that case).</p>
       <h1 class="signature" translate="no">delete(item)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L155" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L177" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -906,7 +948,7 @@ completion counter no longer matches the live inventory in that case).</p>
       <h1 class="signature" translate="no">equip(item, equip_slot)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L186" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L208" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -938,7 +980,7 @@ metadata marks it bind-on-equip.</p>
       <h1 class="signature" translate="no">expand_tab(character, tab, extra_slots \\ 6)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L174" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L196" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -967,7 +1009,7 @@ metadata marks it bind-on-equip.</p>
       <h1 class="signature" translate="no">expired?(item)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L209" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L231" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1080,7 +1122,7 @@ metadata marks it bind-on-equip.</p>
       <h1 class="signature" translate="no">get_from_state(state, uid)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L223" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L245" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1192,7 +1234,7 @@ metadata marks it bind-on-equip.</p>
       <h1 class="signature" translate="no">move_to_inventory(item, preferred_slot \\ nil)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L203" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L225" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1215,6 +1257,96 @@ while it is free, else the first open slot in the tab; the item's equip
 slot is cleared.</p>
   </section>
 </section>
+<section class="detail" id="pet_bag_add/6">
+
+  <div class="detail-header">
+    <a href="#pet_bag_add/6" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">pet_bag_add(character_id, pet_item_id, uid, slot, amount, bag_size)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L98" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Deposits <code class="inline">amount</code> of the inventory item <code class="inline">uid</code> into a pet bag at <code class="inline">slot</code>.
+Stacks onto an existing bag stack when possible; <code class="inline">bag_size</code> bounds the
+bag's slot space.</p>
+  </section>
+</section>
+<section class="detail" id="pet_bag_items/2">
+
+  <div class="detail-header">
+    <a href="#pet_bag_items/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">pet_bag_items(character_id, pet_item_id)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L90" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>The items inside a pet's bag, sorted by slot.</p>
+  </section>
+</section>
+<section class="detail" id="pet_bag_move/5">
+
+  <div class="detail-header">
+    <a href="#pet_bag_move/5" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">pet_bag_move(character_id, pet_item_id, uid, dst_slot, bag_size)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L106" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Swaps a bag stack into <code class="inline">dst_slot</code>, bounded by the bag's slot count.</p>
+  </section>
+</section>
+<section class="detail" id="pet_bag_remove/5">
+
+  <div class="detail-header">
+    <a href="#pet_bag_remove/5" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">pet_bag_remove(character_id, pet_item_id, uid, slot, amount)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L102" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Withdraws <code class="inline">amount</code> of the bag stack <code class="inline">uid</code> back into the inventory at <code class="inline">slot</code>.</p>
+  </section>
+</section>
 <section class="detail" id="sort_tab/2">
 
   <div class="detail-header">
@@ -1225,7 +1357,7 @@ slot is cleared.</p>
       <h1 class="signature" translate="no">sort_tab(character, tab)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L167" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L189" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1298,7 +1430,7 @@ slot is cleared.</p>
       <h1 class="signature" translate="no">swap(item, dst_slot)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L161" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L183" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1326,7 +1458,7 @@ slot is cleared.</p>
       <h1 class="signature" translate="no">update_item(changeset, attrs)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L107" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/inventory.ex#L129" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 

@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.3">
+    <meta name="project" content="MS2EX v0.1.0">
+
+
+    <title>Ms2ex.Managers.Field.Pet — MS2EX v0.1.0</title>
+
+    <link rel="stylesheet" href="dist/html-elixir-NHQLCD6Y.css" />
+
+    <script defer src="dist/sidebar_items-80423184.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-Y2MUTVIN.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="https://github.com/sgessa/ms2ex" class="sidebar-projectName" translate="no">
+MS2EX
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v0.1.0
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-module" id="main" data-type="modules">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of MS2EX</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>
+      <span translate="no">Ms2ex.<wbr />Managers.<wbr />Field.<wbr />Pet</span> 
+      <small class="app-vsn" translate="no">(MS2EX v0.1.0)</small>
+
+    </h1>
+
+<a href="Ms2ex.Managers.Field.Pet.md" title="Copy Markdown (hold Ctrl/Cmd and click it to open as Markdown)" class="copy-markdown icon-action" rel="help">
+  <i class="ri-markdown-line" aria-hidden="true"></i>
+  <span class="sr-only">Copy Markdown</span>
+</a>
+
+
+
+      <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/pet.ex#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+    <section id="moduledoc">
+<p>Summoned pets on the field: the control stream and the follow behavior.</p><p>Pets ride the same npc control machinery (dirty-flag entries in
+ControlNpc, spawned and animated by the client from that stream) and
+move through the battle chase engine with attacks disabled: a navmesh
+trace inside the mid band, a stand inside the near band, a stand beyond
+the far band, a warp to the owner beyond the pet's metadata warp
+distance, and a warp once an unreachable owner (platforms, ledges)
+defeats the pathing for a grace period. Inside the near band the pet
+stands at its owner's side.</p>
+    </section>
+
+</div>
+
+  <section id="summary" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#summary">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Summary</span>
+    </h2>
+<div class="summary-functions summary">
+  <h3>
+    <a href="#functions">Functions</a>
+  </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#apply_forced_capture/2" data-no-tooltip="" translate="no">apply_forced_capture(state, object_id)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Forced taming captures the wild pet regardless of its gauge (the
+reference's ForcedTaming items skip the readiness requirement).</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#apply_snare_hit/3" data-no-tooltip="" translate="no">apply_snare_hit(state, object_id, caster_object_id)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>A snare (trap skill) hit captures a live wild pet at or above the capture
+gauge — below it the snare fails and only re-announces the gauge. A
+captured pet is marked dead: the corpse plays out and the pet item drops
+on the field (see <code class="inline">Field.complete_capture/3</code>).</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#apply_taming_hit/5" data-no-tooltip="" translate="no">apply_taming_hit(state, object_id, caster_object_id, points, now)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Applies a taming hit to a live wild pet; caps at the ready threshold.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#control_view/1" data-no-tooltip="" translate="no">control_view(pet)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#follow/4" data-no-tooltip="" translate="no">follow(npc, target_id, field_state, now)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Pet follow, per the pet AI script (AI_DefaultPetTaming preset default)
+plus the pet metadata warp distance and the retail stuck warp.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#spawn_attrs/2" data-no-tooltip="" translate="no">spawn_attrs(map, character)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The field-registration attributes for a character's summoned pet: the
+npc actor resolved from the pet metadata, anchored on the owner.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#spawn_wild/4" data-no-tooltip="" translate="no">spawn_wild(state, pet_id, npc_id, position)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Spawns a wild pet on field state: no owner, a taming rank roll, and no
+battle AI (wild pets never damage players — they are the taming target).
+State-in/state-out; broadcasts the add.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#tick/1" data-no-tooltip="" translate="no">tick(state)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#wild_ai/3" data-no-tooltip="" translate="no">wild_ai(pet, state, now)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>One wild-pet AI step: picks the behavior preset from the taming gauge and
+advances the current action (pathed walk legs and stands) through the
+shared movement engine. State-in/state-out like <a href="#follow/4"><code class="inline">follow/4</code></a>.</p></div>
+
+    </div>
+
+</div>
+
+  </section>
+
+
+  <section id="functions" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#functions">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Functions</span>
+    </h2>
+
+    <div class="functions-list">
+<section class="detail" id="apply_forced_capture/2">
+
+  <div class="detail-header">
+    <a href="#apply_forced_capture/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">apply_forced_capture(state, object_id)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/pet.ex#L659" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Forced taming captures the wild pet regardless of its gauge (the
+reference's ForcedTaming items skip the readiness requirement).</p>
+  </section>
+</section>
+<section class="detail" id="apply_snare_hit/3">
+
+  <div class="detail-header">
+    <a href="#apply_snare_hit/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">apply_snare_hit(state, object_id, caster_object_id)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/pet.ex#L410" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>A snare (trap skill) hit captures a live wild pet at or above the capture
+gauge — below it the snare fails and only re-announces the gauge. A
+captured pet is marked dead: the corpse plays out and the pet item drops
+on the field (see <code class="inline">Field.complete_capture/3</code>).</p>
+  </section>
+</section>
+<section class="detail" id="apply_taming_hit/5">
+
+  <div class="detail-header">
+    <a href="#apply_taming_hit/5" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">apply_taming_hit(state, object_id, caster_object_id, points, now)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/pet.ex#L379" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Applies a taming hit to a live wild pet; caps at the ready threshold.</p>
+  </section>
+</section>
+<section class="detail" id="control_view/1">
+
+  <div class="detail-header">
+    <a href="#control_view/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">control_view(pet)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/pet.ex#L133" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="follow/4">
+
+  <div class="detail-header">
+    <a href="#follow/4" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">follow(npc, target_id, field_state, now)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/pet.ex#L195" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Pet follow, per the pet AI script (AI_DefaultPetTaming preset default)
+plus the pet metadata warp distance and the retail stuck warp.</p>
+  </section>
+</section>
+<section class="detail" id="spawn_attrs/2">
+
+  <div class="detail-header">
+    <a href="#spawn_attrs/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">spawn_attrs(map, character)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/pet.ex#L60" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>The field-registration attributes for a character's summoned pet: the
+npc actor resolved from the pet metadata, anchored on the owner.</p>
+  </section>
+</section>
+<section class="detail" id="spawn_wild/4">
+
+  <div class="detail-header">
+    <a href="#spawn_wild/4" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">spawn_wild(state, pet_id, npc_id, position)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/pet.ex#L153" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Spawns a wild pet on field state: no owner, a taming rank roll, and no
+battle AI (wild pets never damage players — they are the taming target).
+State-in/state-out; broadcasts the add.</p>
+  </section>
+</section>
+<section class="detail" id="tick/1">
+
+  <div class="detail-header">
+    <a href="#tick/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">tick(state)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/pet.ex#L77" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
+<section class="detail" id="wild_ai/3">
+
+  <div class="detail-header">
+    <a href="#wild_ai/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">wild_ai(pet, state, now)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field/pet.ex#L471" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>One wild-pet AI step: picks the behavior preset from the taming gauge and
+advances the current action (pathed walk legs and stands) through the
+shared movement engine. State-in/state-out like <a href="#follow/4"><code class="inline">follow/4</code></a>.</p>
+  </section>
+</section>
+
+    </div>
+  </section>
+
+    <footer class="footer">
+
+        <p>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+              <a href="llms.txt" target="_blank">
+                View llms.txt
+              </a>
+
+
+              <a href="MS2EX.epub">
+                Download ePub version
+              </a>
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.3) for the
+
+            <a href="https://elixir-lang.org" title="Elixir" target="_blank" translate="no">Elixir programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

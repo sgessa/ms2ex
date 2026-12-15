@@ -3,9 +3,13 @@
 
 # `load_npc`
 
+# `load_pet`
+
 # `load_player`
 
 # `remove_npc`
+
+# `remove_pet`
 
 # `remove_player`
 

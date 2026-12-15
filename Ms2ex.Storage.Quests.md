@@ -49,6 +49,12 @@
 @spec get_quests_by_type(atom()) :: [map()]
 ```
 
+# `line_quest_ids`
+
+```elixir
+@spec line_quest_ids(integer()) :: [integer()]
+```
+
 ---
 
 *Consult [api-reference.md](api-reference.md) for complete listing*

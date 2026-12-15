@@ -37,6 +37,7 @@
   metadata: term(),
   mob_drop?: term(),
   object_id: term(),
+  owner_item_id: term(),
   position: term(),
   rarity: term(),
   remaining_trades: term(),

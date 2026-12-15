@@ -167,6 +167,8 @@ Ms2ex.GameHandlers.RequestChangeField.html
 Ms2ex.GameHandlers.RequestCube.html
 Ms2ex.GameHandlers.RequestItemBox.html
 Ms2ex.GameHandlers.RequestItemStorage.html
+Ms2ex.GameHandlers.RequestPet.html
+Ms2ex.GameHandlers.RequestPetInventory.html
 Ms2ex.GameHandlers.RequestQuit.html
 Ms2ex.GameHandlers.RequestTimeSync.html
 Ms2ex.GameHandlers.RequestTutorialItem.html
@@ -207,6 +209,7 @@ Ms2ex.Managers.Buff.html
 Ms2ex.Managers.Character.Equips.html
 Ms2ex.Managers.Character.Experience.html
 Ms2ex.Managers.Character.FallDamage.html
+Ms2ex.Managers.Character.Pet.html
 Ms2ex.Managers.Character.Revival.html
 Ms2ex.Managers.Character.Skill.html
 Ms2ex.Managers.Character.SkillCooldown.html
@@ -225,9 +228,11 @@ Ms2ex.Managers.Field.Liftable.html
 Ms2ex.Managers.Field.Liftup.html
 Ms2ex.Managers.Field.Npc.Battle.html
 Ms2ex.Managers.Field.Npc.Idle.html
+Ms2ex.Managers.Field.Npc.Movement.html
 Ms2ex.Managers.Field.Npc.Patrol.html
 Ms2ex.Managers.Field.Npc.html
 Ms2ex.Managers.Field.PerformanceStage.html
+Ms2ex.Managers.Field.Pet.html
 Ms2ex.Managers.Field.Portal.html
 Ms2ex.Managers.Field.RegionSkill.html
 Ms2ex.Managers.Field.Tombstone.html
@@ -292,6 +297,7 @@ Ms2ex.Packets.FallDamage.html
 Ms2ex.Packets.Field.html
 Ms2ex.Packets.FieldAddItem.html
 Ms2ex.Packets.FieldAddNpc.html
+Ms2ex.Packets.FieldAddPet.html
 Ms2ex.Packets.FieldAddUser.html
 Ms2ex.Packets.FieldEntrance.html
 Ms2ex.Packets.FieldPickupItem.html
@@ -299,6 +305,7 @@ Ms2ex.Packets.FieldProperty.html
 Ms2ex.Packets.FieldRemoveItem.html
 Ms2ex.Packets.FieldRemoveNpc.html
 Ms2ex.Packets.FieldRemoveObject.html
+Ms2ex.Packets.FieldRemovePet.html
 Ms2ex.Packets.Fishing.html
 Ms2ex.Packets.FollowNpc.html
 Ms2ex.Packets.Friend.html
@@ -351,6 +358,7 @@ Ms2ex.Packets.PacketReader.html
 Ms2ex.Packets.PacketWriter.html
 Ms2ex.Packets.Party.html
 Ms2ex.Packets.PartySearch.html
+Ms2ex.Packets.PetInventory.html
 Ms2ex.Packets.PlayInstrument.html
 Ms2ex.Packets.PlaySystemSound.html
 Ms2ex.Packets.PremiumClub.html
@@ -364,6 +372,7 @@ Ms2ex.Packets.RequestKey.html
 Ms2ex.Packets.RequestLogin.html
 Ms2ex.Packets.RequestVersion.html
 Ms2ex.Packets.ResponseCube.html
+Ms2ex.Packets.ResponsePet.html
 Ms2ex.Packets.ResponseRide.html
 Ms2ex.Packets.ResponseTimeSync.html
 Ms2ex.Packets.Revival.html
@@ -390,6 +399,7 @@ Ms2ex.Packets.Stats.html
 Ms2ex.Packets.StorageInventory.html
 Ms2ex.Packets.StoryBook.html
 Ms2ex.Packets.SyncNumber.html
+Ms2ex.Packets.SyncPetTamingPoint.html
 Ms2ex.Packets.Taxi.html
 Ms2ex.Packets.TimeScale.html
 Ms2ex.Packets.Tombstone.html
@@ -446,6 +456,7 @@ Ms2ex.Storage.Animations.html
 Ms2ex.Storage.Items.html
 Ms2ex.Storage.Maps.html
 Ms2ex.Storage.Npcs.html
+Ms2ex.Storage.Pets.html
 Ms2ex.Storage.Quests.html
 Ms2ex.Storage.Scripts.html
 Ms2ex.Storage.Skills.html
@@ -473,6 +484,7 @@ Ms2ex.Storage.Tables.MasteryDifferentialFactors.html
 Ms2ex.Storage.Tables.MasteryRecipes.html
 Ms2ex.Storage.Tables.MasteryRewards.html
 Ms2ex.Storage.Tables.MeretMarket.html
+Ms2ex.Storage.Tables.PetExp.html
 Ms2ex.Storage.Tables.PremiumClub.html
 Ms2ex.Storage.Tables.Shop.html
 Ms2ex.Storage.Tables.ShopItems.html
@@ -489,6 +501,7 @@ Ms2ex.Types.Coord.html
 Ms2ex.Types.CoordF.html
 Ms2ex.Types.FieldInstrument.html
 Ms2ex.Types.FieldNpc.html
+Ms2ex.Types.FieldPet.html
 Ms2ex.Types.GuildBuff.html
 Ms2ex.Types.GuildInvite.html
 Ms2ex.Types.GuildNpc.html
@@ -498,12 +511,14 @@ Ms2ex.Types.Hair.html
 Ms2ex.Types.HairData.html
 Ms2ex.Types.Item.html
 Ms2ex.Types.ItemColor.html
+Ms2ex.Types.ItemPet.html
 Ms2ex.Types.ItemStat.html
 Ms2ex.Types.ItemStats.html
 Ms2ex.Types.KeyBind.html
 Ms2ex.Types.Npc.html
 Ms2ex.Types.Party.html
 Ms2ex.Types.PartySearch.html
+Ms2ex.Types.PetConfig.html
 Ms2ex.Types.Quest.Metadata.Basic.html
 Ms2ex.Types.Quest.Metadata.ConditionMetadata.html
 Ms2ex.Types.Quest.Metadata.Dispatch.html
@@ -547,8 +562,8 @@ dist/lato-latin-700-normal-2XVSBPG4.woff2
 dist/lato-latin-ext-400-normal-N27NCBWW.woff2
 dist/lato-latin-ext-700-normal-Q2L5DVMW.woff2
 dist/remixicon-ZWU5GQ4X.woff2
-dist/search_data-EAB18AF3.js
-dist/sidebar_items-33D5F6CA.js
+dist/search_data-8FA8BEE0.js
+dist/sidebar_items-80423184.js
 index.html
 license.html
 readme.html

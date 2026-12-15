@@ -44,6 +44,12 @@ so the next control broadcast carries the revert.
 
 # `load_spawn`
 
+# `release_pet_slot`
+
+Frees a departing wild pet's spawn slot and re-arms the spawn cycle the
+same way a mob death does — a pet-only spawn point otherwise fills once
+per field lifetime, since nothing else schedules its next cycle.
+
 # `remove_npc`
 
 # `spawn_follow_dummy`

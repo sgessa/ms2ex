@@ -37,6 +37,24 @@ See `Supervisor`.
 @spec online_ids() :: [integer()]
 ```
 
+# `pet_rename`
+
+# `pet_set_has_items`
+
+# `pet_summon`
+
+# `pet_summoned`
+
+The summoned pet state, or nil when no pet is out.
+
+# `pet_un_summon`
+
+# `pet_unlock_collection`
+
+# `pet_update_loot_config`
+
+# `pet_update_potion_config`
+
 # `start`
 
 # `update_state`

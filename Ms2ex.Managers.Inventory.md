@@ -179,6 +179,24 @@ Moves an equipped item back to the inventory. Prefers `preferred_slot`
 while it is free, else the first open slot in the tab; the item's equip
 slot is cleared.
 
+# `pet_bag_add`
+
+Deposits `amount` of the inventory item `uid` into a pet bag at `slot`.
+Stacks onto an existing bag stack when possible; `bag_size` bounds the
+bag's slot space.
+
+# `pet_bag_items`
+
+The items inside a pet's bag, sorted by slot.
+
+# `pet_bag_move`
+
+Swaps a bag stack into `dst_slot`, bounded by the bag's slot count.
+
+# `pet_bag_remove`
+
+Withdraws `amount` of the bag stack `uid` back into the inventory at `slot`.
+
 # `sort_tab`
 
 ```elixir

@@ -166,6 +166,8 @@ Ms2ex.GameHandlers.RequestChangeField.md
 Ms2ex.GameHandlers.RequestCube.md
 Ms2ex.GameHandlers.RequestItemBox.md
 Ms2ex.GameHandlers.RequestItemStorage.md
+Ms2ex.GameHandlers.RequestPet.md
+Ms2ex.GameHandlers.RequestPetInventory.md
 Ms2ex.GameHandlers.RequestQuit.md
 Ms2ex.GameHandlers.RequestTimeSync.md
 Ms2ex.GameHandlers.RequestTutorialItem.md
@@ -206,6 +208,7 @@ Ms2ex.Managers.Buff.md
 Ms2ex.Managers.Character.Equips.md
 Ms2ex.Managers.Character.Experience.md
 Ms2ex.Managers.Character.FallDamage.md
+Ms2ex.Managers.Character.Pet.md
 Ms2ex.Managers.Character.Revival.md
 Ms2ex.Managers.Character.Skill.md
 Ms2ex.Managers.Character.SkillCooldown.md
@@ -224,9 +227,11 @@ Ms2ex.Managers.Field.Liftable.md
 Ms2ex.Managers.Field.Liftup.md
 Ms2ex.Managers.Field.Npc.Battle.md
 Ms2ex.Managers.Field.Npc.Idle.md
+Ms2ex.Managers.Field.Npc.Movement.md
 Ms2ex.Managers.Field.Npc.Patrol.md
 Ms2ex.Managers.Field.Npc.md
 Ms2ex.Managers.Field.PerformanceStage.md
+Ms2ex.Managers.Field.Pet.md
 Ms2ex.Managers.Field.Portal.md
 Ms2ex.Managers.Field.RegionSkill.md
 Ms2ex.Managers.Field.Tombstone.md
@@ -291,6 +296,7 @@ Ms2ex.Packets.FallDamage.md
 Ms2ex.Packets.Field.md
 Ms2ex.Packets.FieldAddItem.md
 Ms2ex.Packets.FieldAddNpc.md
+Ms2ex.Packets.FieldAddPet.md
 Ms2ex.Packets.FieldAddUser.md
 Ms2ex.Packets.FieldEntrance.md
 Ms2ex.Packets.FieldPickupItem.md
@@ -298,6 +304,7 @@ Ms2ex.Packets.FieldProperty.md
 Ms2ex.Packets.FieldRemoveItem.md
 Ms2ex.Packets.FieldRemoveNpc.md
 Ms2ex.Packets.FieldRemoveObject.md
+Ms2ex.Packets.FieldRemovePet.md
 Ms2ex.Packets.Fishing.md
 Ms2ex.Packets.FollowNpc.md
 Ms2ex.Packets.Friend.md
@@ -350,6 +357,7 @@ Ms2ex.Packets.PacketReader.md
 Ms2ex.Packets.PacketWriter.md
 Ms2ex.Packets.Party.md
 Ms2ex.Packets.PartySearch.md
+Ms2ex.Packets.PetInventory.md
 Ms2ex.Packets.PlayInstrument.md
 Ms2ex.Packets.PlaySystemSound.md
 Ms2ex.Packets.PremiumClub.md
@@ -363,6 +371,7 @@ Ms2ex.Packets.RequestKey.md
 Ms2ex.Packets.RequestLogin.md
 Ms2ex.Packets.RequestVersion.md
 Ms2ex.Packets.ResponseCube.md
+Ms2ex.Packets.ResponsePet.md
 Ms2ex.Packets.ResponseRide.md
 Ms2ex.Packets.ResponseTimeSync.md
 Ms2ex.Packets.Revival.md
@@ -389,6 +398,7 @@ Ms2ex.Packets.Stats.md
 Ms2ex.Packets.StorageInventory.md
 Ms2ex.Packets.StoryBook.md
 Ms2ex.Packets.SyncNumber.md
+Ms2ex.Packets.SyncPetTamingPoint.md
 Ms2ex.Packets.Taxi.md
 Ms2ex.Packets.TimeScale.md
 Ms2ex.Packets.Tombstone.md
@@ -445,6 +455,7 @@ Ms2ex.Storage.Animations.md
 Ms2ex.Storage.Items.md
 Ms2ex.Storage.Maps.md
 Ms2ex.Storage.Npcs.md
+Ms2ex.Storage.Pets.md
 Ms2ex.Storage.Quests.md
 Ms2ex.Storage.Scripts.md
 Ms2ex.Storage.Skills.md
@@ -472,6 +483,7 @@ Ms2ex.Storage.Tables.MasteryDifferentialFactors.md
 Ms2ex.Storage.Tables.MasteryRecipes.md
 Ms2ex.Storage.Tables.MasteryRewards.md
 Ms2ex.Storage.Tables.MeretMarket.md
+Ms2ex.Storage.Tables.PetExp.md
 Ms2ex.Storage.Tables.PremiumClub.md
 Ms2ex.Storage.Tables.Shop.md
 Ms2ex.Storage.Tables.ShopItems.md
@@ -488,6 +500,7 @@ Ms2ex.Types.Coord.md
 Ms2ex.Types.CoordF.md
 Ms2ex.Types.FieldInstrument.md
 Ms2ex.Types.FieldNpc.md
+Ms2ex.Types.FieldPet.md
 Ms2ex.Types.GuildBuff.md
 Ms2ex.Types.GuildInvite.md
 Ms2ex.Types.GuildNpc.md
@@ -497,12 +510,14 @@ Ms2ex.Types.Hair.md
 Ms2ex.Types.HairData.md
 Ms2ex.Types.Item.md
 Ms2ex.Types.ItemColor.md
+Ms2ex.Types.ItemPet.md
 Ms2ex.Types.ItemStat.md
 Ms2ex.Types.ItemStats.md
 Ms2ex.Types.KeyBind.md
 Ms2ex.Types.Npc.md
 Ms2ex.Types.Party.md
 Ms2ex.Types.PartySearch.md
+Ms2ex.Types.PetConfig.md
 Ms2ex.Types.Quest.Metadata.Basic.md
 Ms2ex.Types.Quest.Metadata.ConditionMetadata.md
 Ms2ex.Types.Quest.Metadata.Dispatch.md

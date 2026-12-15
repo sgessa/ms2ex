@@ -12,7 +12,7 @@
 
     <link rel="stylesheet" href="dist/html-elixir-NHQLCD6Y.css" />
 
-    <script defer src="dist/sidebar_items-33D5F6CA.js"></script>
+    <script defer src="dist/sidebar_items-80423184.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-Y2MUTVIN.js"></script>
 
@@ -370,11 +370,47 @@ owner revives); clients tear down the tombstone entity.</p></div>
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#complete_capture/3" data-no-tooltip="" translate="no">complete_capture(state, field_pet, tamer)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Capture consequences for a snared wild pet: the tame-a-pet quest
+condition, the pet's death animation, the pet item dropped as a field
+item locked to the tamer, and the corpse removal after the death window.
+Runs inside the field process (the trap splash path calls it from the
+region tick).</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#confirm_banner/3" data-no-tooltip="" translate="no">confirm_banner(character, resource_id, path)</a>
 
       </div>
 
         <div class="summary-synopsis"><p>Confirms an artwork upload, storing the rendered image on its slot.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#despawn_pet/1" data-no-tooltip="" translate="no">despawn_pet(character)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Removes the character's summoned pet from their current field.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#despawn_wild_pets/2" data-no-tooltip="" translate="no">despawn_wild_pets(state, field_pets)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Removes wild pet actors from the field state, frees their spawn points'
+population slots and broadcasts the removal. Runs in the field process
+(captures and the abandonment sweep both end here).</p></div>
 
     </div>
 
@@ -470,6 +506,16 @@ missing instance id is the map's shared field (instance 0).</p></div>
         <div class="summary-synopsis"><p>Generates a unique field process name from a map ID, channel ID and
 instance ID. Instance 0 is the shared field of the map on the channel;
 instanced maps (see <code class="inline">Storage.Tables.InstanceFields</code>) carry their own id.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#force_capture/2" data-no-tooltip="" translate="no">force_capture(character, object_id)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Forced taming (the trap candy) captures regardless of the gauge.</p></div>
 
     </div>
 
@@ -617,6 +663,16 @@ notice.</p></div>
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#lookup_pet/2" data-no-tooltip="" translate="no">lookup_pet(character, object_id)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Looks up a wild or summoned pet by object id in the character's field.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#modify_buff_duration/3" data-no-tooltip="" translate="no">modify_buff_duration(character, effect_id, modify_tick)</a>
 
       </div>
@@ -682,6 +738,19 @@ notice.</p></div>
       </div>
 
         <div class="summary-synopsis"><p>The character places a held liftable at a grid tile.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#register_pet/2" data-no-tooltip="" translate="no">register_pet(pet_attrs, state)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Registers a summoned pet on field state: allocates the object id and
+broadcasts the add to everyone on the field. Runs in the field process
+(the add-pet call, and the character-add path for a pet whose owner
+just entered).</p></div>
 
     </div>
 
@@ -781,6 +850,28 @@ leads back to it.</p></div>
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#snare_pet/3" data-no-tooltip="" translate="no">snare_pet(character, object_id, caster_object_id)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>A snare (trap skill) hit on a ready wild pet captures it.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#spawn_pet/1" data-no-tooltip="" translate="no">spawn_pet(character)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Registers a summoned pet on the character's current field. The field
+allocates the object id, broadcasts the add to everyone on it, and
+returns the id to the caller (the pet manager).</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#start_performance/1" data-no-tooltip="" translate="no">start_performance(character)</a>
 
       </div>
@@ -808,6 +899,16 @@ leads back to it.</p></div>
         <div class="summary-synopsis"><p>Pulls a party member onto the summoner's exact field: same map, channel
 and instance, at the summoner's position — a fresh instance allocation
 would strand them in a private copy of the map.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#tame_pet/4" data-no-tooltip="" translate="no">tame_pet(character, object_id, caster_object_id, points)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Applies a taming hit to a wild pet; captures it at the taming cap.</p></div>
 
     </div>
 
@@ -897,7 +998,7 @@ Outside a field no hold can exist, so casts pass through.</p></div>
       <h1 class="signature" translate="no">add_buff(character, skill_cast, skill)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L440" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L586" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -927,7 +1028,7 @@ Outside a field no hold can exist, so casts pass through.</p></div>
       <h1 class="signature" translate="no">add_effect_buff(character, effect_id, effect_level, opts \\ [])</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L455" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L601" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -957,7 +1058,7 @@ Outside a field no hold can exist, so casts pass through.</p></div>
       <h1 class="signature" translate="no">add_effect_buff_for(owner, caster, effect_id, effect_level)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L462" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L608" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -991,7 +1092,7 @@ Outside a field no hold can exist, so casts pass through.</p></div>
       <h1 class="signature" translate="no">add_instrument(character, instrument)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L507" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L653" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1020,7 +1121,7 @@ Outside a field no hold can exist, so casts pass through.</p></div>
       <h1 class="signature" translate="no">add_mob(character, npc)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L346" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L347" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1050,7 +1151,7 @@ Outside a field no hold can exist, so casts pass through.</p></div>
       <h1 class="signature" translate="no">add_mob_drop(field_npc, item, receiver \\ nil)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L413" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L559" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1084,7 +1185,7 @@ receiver when one is provided (nil for shared/unlocked drops).</p>
       <h1 class="signature" translate="no">add_region_skill(character, skill_cast)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L681" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L827" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1113,7 +1214,7 @@ receiver when one is provided (nil for shared/unlocked drops).</p>
       <h1 class="signature" translate="no">add_tombstone(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L564" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L710" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1142,7 +1243,7 @@ can hit it to revive the owner.</p>
       <h1 class="signature" translate="no">apply_attack_effects(owner, skill_cast)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L401" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L547" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1170,7 +1271,7 @@ can hit it to revive the owner.</p>
       <h1 class="signature" translate="no">apply_skill_effects(character, skill_cast, mob_object_id)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L383" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L529" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1198,7 +1299,7 @@ can hit it to revive the owner.</p>
       <h1 class="signature" translate="no">assign_instance(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L114" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L115" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1229,7 +1330,7 @@ allocates.</p>
       <h1 class="signature" translate="no">attach_banner(character, banner_id, slot_ids, ugc)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L604" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L750" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1258,7 +1359,7 @@ allocates.</p>
       <h1 class="signature" translate="no">banners(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L616" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L762" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1286,7 +1387,7 @@ allocates.</p>
       <h1 class="signature" translate="no">broadcast(character, packet)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L237" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L238" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1314,7 +1415,7 @@ allocates.</p>
       <h1 class="signature" translate="no">broadcast_from(character, packet, from)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L266" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L267" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1343,7 +1444,7 @@ the given process.</p>
       <h1 class="signature" translate="no">broadcast_stats(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L251" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L252" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1372,7 +1473,7 @@ update to every other character in the same field.</p>
       <h1 class="signature" translate="no">call(pid, args)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L317" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L318" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1401,7 +1502,7 @@ the character has no field or the call fails.</p>
       <h1 class="signature" translate="no">cast(pid, args)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L332" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L333" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1429,7 +1530,7 @@ the character has no field or the call fails.</p>
       <h1 class="signature" translate="no">change_field(character, map_id)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L174" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L175" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1458,7 +1559,7 @@ point.</p>
       <h1 class="signature" translate="no">change_field(character, map_id, position, rotation)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L182" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L183" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1509,7 +1610,7 @@ point.</p>
       <h1 class="signature" translate="no">clear_tombstone(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L579" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L725" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1528,6 +1629,32 @@ point.</p>
 owner revives); clients tear down the tombstone entity.</p>
   </section>
 </section>
+<section class="detail" id="complete_capture/3">
+
+  <div class="detail-header">
+    <a href="#complete_capture/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">complete_capture(state, field_pet, tamer)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L390" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Capture consequences for a snared wild pet: the tame-a-pet quest
+condition, the pet's death animation, the pet item dropped as a field
+item locked to the tamer, and the corpse removal after the death window.
+Runs inside the field process (the trap splash path calls it from the
+region tick).</p>
+  </section>
+</section>
 <section class="detail" id="confirm_banner/3">
 
   <div class="detail-header">
@@ -1538,7 +1665,7 @@ owner revives); clients tear down the tombstone entity.</p>
       <h1 class="signature" translate="no">confirm_banner(character, resource_id, path)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L610" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L756" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1557,6 +1684,58 @@ owner revives); clients tear down the tombstone entity.</p>
 <p>Confirms an artwork upload, storing the rendered image on its slot.</p>
   </section>
 </section>
+<section class="detail" id="despawn_pet/1">
+
+  <div class="detail-header">
+    <a href="#despawn_pet/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">despawn_pet(character)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L448" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> despawn_pet(<a href="Ms2ex.Schema.Character.html#t:t/0">Ms2ex.Schema.Character.t</a>()) :: :ok | :error</pre>
+
+      </div>
+
+<p>Removes the character's summoned pet from their current field.</p>
+  </section>
+</section>
+<section class="detail" id="despawn_wild_pets/2">
+
+  <div class="detail-header">
+    <a href="#despawn_wild_pets/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">despawn_wild_pets(state, field_pets)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L370" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Removes wild pet actors from the field state, frees their spawn points'
+population slots and broadcasts the removal. Runs in the field process
+(captures and the abandonment sweep both end here).</p>
+  </section>
+</section>
 <section class="detail" id="drop_item/2">
 
   <div class="detail-header">
@@ -1567,7 +1746,7 @@ owner revives); clients tear down the tombstone entity.</p>
       <h1 class="signature" translate="no">drop_item(character, item)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L419" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L565" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1595,7 +1774,7 @@ owner revives); clients tear down the tombstone entity.</p>
       <h1 class="signature" translate="no">drop_item(character, item, position)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L425" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L571" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1624,7 +1803,7 @@ owner revives); clients tear down the tombstone entity.</p>
       <h1 class="signature" translate="no">drop_liftup(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L649" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L795" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1652,7 +1831,7 @@ owner revives); clients tear down the tombstone entity.</p>
       <h1 class="signature" translate="no">end_performance(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L539" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L685" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1680,7 +1859,7 @@ owner revives); clients tear down the tombstone entity.</p>
       <h1 class="signature" translate="no">enter(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L130" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L131" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1710,7 +1889,7 @@ character joined an existing one.</p>
       <h1 class="signature" translate="no">enter_battle_stance(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L551" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L697" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1738,7 +1917,7 @@ character joined an existing one.</p>
       <h1 class="signature" translate="no">enter_return_id(map_id)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L68" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L69" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1766,7 +1945,7 @@ character joined an existing one.</p>
       <h1 class="signature" translate="no">field_name(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L290" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L291" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1795,7 +1974,7 @@ missing instance id is the map's shared field (instance 0).</p>
       <h1 class="signature" translate="no">field_name(map_id, channel_id, instance_id)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L300" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L301" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1815,6 +1994,28 @@ instance ID. Instance 0 is the shared field of the map on the channel;
 instanced maps (see <code class="inline">Storage.Tables.InstanceFields</code>) carry their own id.</p>
   </section>
 </section>
+<section class="detail" id="force_capture/2">
+
+  <div class="detail-header">
+    <a href="#force_capture/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">force_capture(character, object_id)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L442" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Forced taming (the trap candy) captures regardless of the gauge.</p>
+  </section>
+</section>
 <section class="detail" id="friendly_targets/4">
 
   <div class="detail-header">
@@ -1825,7 +2026,7 @@ instanced maps (see <code class="inline">Storage.Tables.InstanceFields</code>) c
       <h1 class="signature" translate="no">friendly_targets(caster, prism, reported_ids, limit)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L395" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L541" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1861,7 +2062,7 @@ are living players on the field. The caster is never part of the result.</p>
       <h1 class="signature" translate="no">handle_continue(arg, state)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L778" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L925" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1883,7 +2084,7 @@ are living players on the field. The caster is never part of the result.</p>
       <h1 class="signature" translate="no">has_buff?(character, effect_id)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L468" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L614" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1911,7 +2112,7 @@ are living players on the field. The caster is never part of the result.</p>
       <h1 class="signature" translate="no">has_buff_event?(character, event_type)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L477" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L623" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1940,7 +2141,7 @@ active on them (the auto-fish and auto-perform conveniences, safe riding).</p>
       <h1 class="signature" translate="no">hit_tombstone(character, object_id, hits)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L588" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L734" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1969,7 +2170,7 @@ remaining and revives the owner when it reaches zero.</p>
       <h1 class="signature" translate="no">inflict_dmg(attacker, dmg, object_id)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L377" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L523" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1998,7 +2199,7 @@ remaining and revives the owner when it reaches zero.</p>
       <h1 class="signature" translate="no">init(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L715" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L861" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2020,7 +2221,7 @@ remaining and revives the owner when it reaches zero.</p>
       <h1 class="signature" translate="no">instance_id(map_id)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L155" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L156" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2051,7 +2252,7 @@ channel-scale ones — shares a single field per channel (id 0).</p>
       <h1 class="signature" translate="no">interact_object(character, uuid)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L675" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L821" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2081,7 +2282,7 @@ interact-object quest conditions and run gathering.</p>
       <h1 class="signature" translate="no">leave(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L165" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L166" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2109,7 +2310,7 @@ interact-object quest conditions and run gathering.</p>
       <h1 class="signature" translate="no">liftup_object(character, grid)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L640" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L786" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2139,7 +2340,7 @@ notice.</p>
       <h1 class="signature" translate="no">lookup_instrument(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L513" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L659" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2168,7 +2369,7 @@ notice.</p>
       <h1 class="signature" translate="no">lookup_npc(character, object_id)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L352" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L478" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2187,6 +2388,35 @@ notice.</p>
 <p>Looks up an npc by object id in the character's field.</p>
   </section>
 </section>
+<section class="detail" id="lookup_pet/2">
+
+  <div class="detail-header">
+    <a href="#lookup_pet/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">lookup_pet(character, object_id)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L484" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> lookup_pet(<a href="Ms2ex.Schema.Character.html#t:t/0">Ms2ex.Schema.Character.t</a>(), <a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">integer</a>()) ::
+  {:ok, <a href="Ms2ex.Types.FieldPet.html#t:t/0">Ms2ex.Types.FieldPet.t</a>()} | :error</pre>
+
+      </div>
+
+<p>Looks up a wild or summoned pet by object id in the character's field.</p>
+  </section>
+</section>
 <section class="detail" id="modify_buff_duration/3">
 
   <div class="detail-header">
@@ -2197,7 +2427,7 @@ notice.</p>
       <h1 class="signature" translate="no">modify_buff_duration(character, effect_id, modify_tick)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L483" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L629" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2226,7 +2456,7 @@ notice.</p>
       <h1 class="signature" translate="no">next_local_id(state)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L307" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L308" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2248,7 +2478,7 @@ notice.</p>
       <h1 class="signature" translate="no">next_object_id(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L687" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L833" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2276,7 +2506,7 @@ notice.</p>
       <h1 class="signature" translate="no">performance_stage?(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L527" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L673" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2304,7 +2534,7 @@ notice.</p>
       <h1 class="signature" translate="no">pickup_item(character, object_id)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L432" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L578" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2333,7 +2563,7 @@ notice.</p>
       <h1 class="signature" translate="no">pickup_liftable(character, uuid)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L622" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L768" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2361,7 +2591,7 @@ notice.</p>
       <h1 class="signature" translate="no">place_liftable(character, grid, item_id, rotation)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L628" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L774" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2380,6 +2610,31 @@ notice.</p>
 <p>The character places a held liftable at a grid tile.</p>
   </section>
 </section>
+<section class="detail" id="register_pet/2">
+
+  <div class="detail-header">
+    <a href="#register_pet/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">register_pet(pet_attrs, state)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L460" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+<p>Registers a summoned pet on field state: allocates the object id and
+broadcasts the add to everyone on the field. Runs in the field process
+(the add-pet call, and the character-add path for a pet whose owner
+just entered).</p>
+  </section>
+</section>
 <section class="detail" id="remove_effect_buff/2">
 
   <div class="detail-header">
@@ -2390,7 +2645,7 @@ notice.</p>
       <h1 class="signature" translate="no">remove_effect_buff(character, effect_id)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L492" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L638" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2418,7 +2673,7 @@ notice.</p>
       <h1 class="signature" translate="no">remove_instrument(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L519" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L665" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2447,7 +2702,7 @@ notice.</p>
       <h1 class="signature" translate="no">remove_npc(field_npc)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L369" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L515" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2475,7 +2730,7 @@ notice.</p>
       <h1 class="signature" translate="no">remove_owner_buffs(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L498" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L644" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2503,7 +2758,7 @@ notice.</p>
       <h1 class="signature" translate="no">remove_portal(character, portal_id)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L338" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L339" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2531,7 +2786,7 @@ notice.</p>
       <h1 class="signature" translate="no">remove_tombstone(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L570" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L716" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2559,7 +2814,7 @@ notice.</p>
       <h1 class="signature" translate="no">reserve_banner_slots(character, banner_id, reservations)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L597" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L743" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2588,7 +2843,7 @@ notice.</p>
       <h1 class="signature" translate="no">return_slot(prev_slot, new_map_id)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L86" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L87" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2621,7 +2876,7 @@ solo instance's declared return is skipped.</p>
       <h1 class="signature" translate="no">skip_cutscene(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L707" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L853" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2639,6 +2894,67 @@ solo instance's declared return is skipped.</p>
 <p>The player pressed the cutscene skip button.</p>
   </section>
 </section>
+<section class="detail" id="snare_pet/3">
+
+  <div class="detail-header">
+    <a href="#snare_pet/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">snare_pet(character, object_id, caster_object_id)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L498" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> snare_pet(<a href="Ms2ex.Schema.Character.html#t:t/0">Ms2ex.Schema.Character.t</a>(), <a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">integer</a>(), <a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">integer</a>()) ::
+  {:captured, <a href="Ms2ex.Types.FieldPet.html#t:t/0">Ms2ex.Types.FieldPet.t</a>()}
+  | {:not_ready | :miss, nil | <a href="Ms2ex.Types.FieldPet.html#t:t/0">Ms2ex.Types.FieldPet.t</a>()}</pre>
+
+      </div>
+
+<p>A snare (trap skill) hit on a ready wild pet captures it.</p>
+  </section>
+</section>
+<section class="detail" id="spawn_pet/1">
+
+  <div class="detail-header">
+    <a href="#spawn_pet/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">spawn_pet(character)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L359" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> spawn_pet(<a href="Ms2ex.Schema.Character.html#t:t/0">Ms2ex.Schema.Character.t</a>()) ::
+  {:ok, <a href="Ms2ex.Types.FieldPet.html#t:t/0">Ms2ex.Types.FieldPet.t</a>()} | :error</pre>
+
+      </div>
+
+<p>Registers a summoned pet on the character's current field. The field
+allocates the object id, broadcasts the add to everyone on it, and
+returns the id to the caller (the pet manager).</p>
+  </section>
+</section>
 <section class="detail" id="start_performance/1">
 
   <div class="detail-header">
@@ -2649,7 +2965,7 @@ solo instance's declared return is skipped.</p>
       <h1 class="signature" translate="no">start_performance(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L533" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L679" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2677,7 +2993,7 @@ solo instance's declared return is skipped.</p>
       <h1 class="signature" translate="no">subscribe(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L273" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L274" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2705,7 +3021,7 @@ solo instance's declared return is skipped.</p>
       <h1 class="signature" translate="no">summon_to_field(summoner, member)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L194" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L195" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2726,6 +3042,35 @@ and instance, at the summoner's position — a fresh instance allocation
 would strand them in a private copy of the map.</p>
   </section>
 </section>
+<section class="detail" id="tame_pet/4">
+
+  <div class="detail-header">
+    <a href="#tame_pet/4" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">tame_pet(character, object_id, caster_object_id, points)</h1>
+
+
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L491" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> tame_pet(<a href="Ms2ex.Schema.Character.html#t:t/0">Ms2ex.Schema.Character.t</a>(), <a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">integer</a>(), <a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">integer</a>(), <a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">integer</a>()) ::
+  {:hit, <a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">integer</a>()} | {:captured, <a href="Ms2ex.Types.FieldPet.html#t:t/0">Ms2ex.Types.FieldPet.t</a>()} | {:miss, :no_pet}</pre>
+
+      </div>
+
+<p>Applies a taming hit to a wild pet; captures it at the taming cap.</p>
+  </section>
+</section>
 <section class="detail" id="targets_in_prism/3">
 
   <div class="detail-header">
@@ -2736,7 +3081,7 @@ would strand them in a private copy of the map.</p>
       <h1 class="signature" translate="no">targets_in_prism(character, prism, limit)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L361" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L507" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2770,7 +3115,7 @@ would strand them in a private copy of the map.</p>
       <h1 class="signature" translate="no">toggle_stage(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L545" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L691" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2798,7 +3143,7 @@ would strand them in a private copy of the map.</p>
       <h1 class="signature" translate="no">unsubscribe(character)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L280" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L281" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2826,7 +3171,7 @@ would strand them in a private copy of the map.</p>
       <h1 class="signature" translate="no">update_widget(character, widget_key, arg)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L701" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L847" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2854,7 +3199,7 @@ would strand them in a private copy of the map.</p>
       <h1 class="signature" translate="no">use_liftup_skill(character, skill_id, skill_level)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L661" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L807" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2885,7 +3230,7 @@ Outside a field no hold can exist, so casts pass through.</p>
       <h1 class="signature" translate="no">user_position(character, position)</h1>
 
 
-        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L695" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/sgessa/ms2ex/blob/main/lib/ms2ex/managers/field.ex#L841" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 

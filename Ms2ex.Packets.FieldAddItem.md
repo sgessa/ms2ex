@@ -3,6 +3,8 @@
 
 # `add_item`
 
+# `add_pet_drop`
+
 ---
 
 *Consult [api-reference.md](api-reference.md) for complete listing*

@@ -109,6 +109,8 @@ picked entry index as a string.
 delete. The load request opens the storage (starting its process), the
 close request stops it.
 
+- [Ms2ex.GameHandlers.RequestPet](Ms2ex.GameHandlers.RequestPet.md)
+- [Ms2ex.GameHandlers.RequestPetInventory](Ms2ex.GameHandlers.RequestPetInventory.md)
 - [Ms2ex.GameHandlers.RequestQuit](Ms2ex.GameHandlers.RequestQuit.md)
 - [Ms2ex.GameHandlers.RequestTimeSync](Ms2ex.GameHandlers.RequestTimeSync.md)
 - [Ms2ex.GameHandlers.RequestTutorialItem](Ms2ex.GameHandlers.RequestTutorialItem.md)
@@ -158,6 +160,10 @@ runtime works with.
 - [Ms2ex.Managers.Character.Equips](Ms2ex.Managers.Character.Equips.md): Equip transitions owned by the character process.
 - [Ms2ex.Managers.Character.Experience](Ms2ex.Managers.Character.Experience.md)
 - [Ms2ex.Managers.Character.FallDamage](Ms2ex.Managers.Character.FallDamage.md)
+- [Ms2ex.Managers.Character.Pet](Ms2ex.Managers.Character.Pet.md): The character's summoned pet: which item is out, its auto-behaviour
+config and its collection bookkeeping. The state rides the character
+struct as volatile runtime state (like `field_pid`) — the field process
+owns the spawned actor, this module owns the decision to have one.
 - [Ms2ex.Managers.Character.Revival](Ms2ex.Managers.Character.Revival.md): Death and revival logic for a character.
 - [Ms2ex.Managers.Character.Skill](Ms2ex.Managers.Character.Skill.md)
 - [Ms2ex.Managers.Character.SkillCooldown](Ms2ex.Managers.Character.SkillCooldown.md)
@@ -204,6 +210,9 @@ movement toward the engaged target.
 weighted idle routines — standing, playing a bore emote, or walking to a
 random walkable point inside its `move_area` around the spawn point. A
 mob without a move area (or without locomotion) stays at its post.
+- [Ms2ex.Managers.Field.Npc.Movement](Ms2ex.Managers.Field.Npc.Movement.md): The pathed-walk engine shared by every field walker: mobs chasing a
+target, trips home, idle wander legs and summoned pets all advance
+along navmesh routes through here.
 - [Ms2ex.Managers.Field.Npc.Patrol](Ms2ex.Managers.Field.Npc.Patrol.md): Npc movement along patrol paths: story npcs walk named patrol paths
 (script move_npc) and stay at the last waypoint; the movement math also
 seeds the scripted-carry follow-dummy that `Managers.Field.Npc` spawns.
@@ -211,6 +220,7 @@ seeds the scripted-carry follow-dummy that `Managers.Field.Npc` spawns.
 - [Ms2ex.Managers.Field.PerformanceStage](Ms2ex.Managers.Field.PerformanceStage.md): The Queenstown concert stage: one player (or their party) holds the stage
 at a time, announced to the field as the `music_concert` field property so
 clients light up the stage and show the performance timer.
+- [Ms2ex.Managers.Field.Pet](Ms2ex.Managers.Field.Pet.md): Summoned pets on the field: the control stream and the follow behavior.
 - [Ms2ex.Managers.Field.Portal](Ms2ex.Managers.Field.Portal.md)
 - [Ms2ex.Managers.Field.RegionSkill](Ms2ex.Managers.Field.RegionSkill.md)
 - [Ms2ex.Managers.Field.Tombstone](Ms2ex.Managers.Field.Tombstone.md)
@@ -277,6 +287,8 @@ transform by a -90 degree rotation about X and a 1/100 scale.
 - [Ms2ex.Storage.Items](Ms2ex.Storage.Items.md)
 - [Ms2ex.Storage.Maps](Ms2ex.Storage.Maps.md)
 - [Ms2ex.Storage.Npcs](Ms2ex.Storage.Npcs.md)
+- [Ms2ex.Storage.Pets](Ms2ex.Storage.Pets.md): `pet:<item id>` documents: the per-pet row — npc appearance, bag slots,
+taming ai presets, skill/effects, movement distances, animation timings.
 - [Ms2ex.Storage.Quests](Ms2ex.Storage.Quests.md)
 - [Ms2ex.Storage.Scripts](Ms2ex.Storage.Scripts.md): NPC / quest talk-script metadata lookups (`script:<id>` documents).
 - [Ms2ex.Storage.Skills](Ms2ex.Storage.Skills.md)
@@ -321,6 +333,9 @@ by recipe id (the id an interact object's `item.recipe_id` points at).
 the reward box handed out for reaching it.
 
 - [Ms2ex.Storage.Tables.MeretMarket](Ms2ex.Storage.Tables.MeretMarket.md): The premium catalog entries of the meret market and its tab layout.
+
+- [Ms2ex.Storage.Tables.PetExp](Ms2ex.Storage.Tables.PetExp.md): `petexp.xml`: exp required per pet level, keyed by pet rarity
+(1 = normal .. 6 = artifact).
 
 - [Ms2ex.Storage.Tables.PremiumClub](Ms2ex.Storage.Tables.PremiumClub.md)
 - [Ms2ex.Storage.Tables.Shop](Ms2ex.Storage.Tables.Shop.md): Vendor shop metadata: one entry per shop id, with the restock policy for
@@ -478,6 +493,9 @@ each of them.
   - [Ms2ex.Types.CoordF](Ms2ex.Types.CoordF.md)
   - [Ms2ex.Types.FieldInstrument](Ms2ex.Types.FieldInstrument.md)
   - [Ms2ex.Types.FieldNpc](Ms2ex.Types.FieldNpc.md)
+  - [Ms2ex.Types.FieldPet](Ms2ex.Types.FieldPet.md): A summoned pet on the field: the field actor rendering a pet item.
+Wild pets (taming targets) carry a taming rank and no owner.
+
   - [Ms2ex.Types.GuildBuff](Ms2ex.Types.GuildBuff.md)
   - [Ms2ex.Types.GuildInvite](Ms2ex.Types.GuildInvite.md)
   - [Ms2ex.Types.GuildNpc](Ms2ex.Types.GuildNpc.md)
@@ -487,12 +505,20 @@ each of them.
   - [Ms2ex.Types.HairData](Ms2ex.Types.HairData.md)
   - [Ms2ex.Types.Item](Ms2ex.Types.Item.md): Item metadata helpers.
   - [Ms2ex.Types.ItemColor](Ms2ex.Types.ItemColor.md)
+  - [Ms2ex.Types.ItemPet](Ms2ex.Types.ItemPet.md): Per-item pet state: the identity and progression a pet item instance
+carries (`item.data.pet`). Items created before pet support (or freshly
+looted) read through `get/1` into these defaults.
+
   - [Ms2ex.Types.ItemStat](Ms2ex.Types.ItemStat.md)
   - [Ms2ex.Types.ItemStats](Ms2ex.Types.ItemStats.md)
   - [Ms2ex.Types.KeyBind](Ms2ex.Types.KeyBind.md)
   - [Ms2ex.Types.Npc](Ms2ex.Types.Npc.md)
   - [Ms2ex.Types.Party](Ms2ex.Types.Party.md)
   - [Ms2ex.Types.PartySearch](Ms2ex.Types.PartySearch.md)
+  - [Ms2ex.Types.PetConfig](Ms2ex.Types.PetConfig.md): Per-pet auto-behaviour config the client edits while the pet is summoned:
+potion auto-use thresholds and the loot pickup filter. Held in the pet
+manager while summoned; defaults apply until the client sends updates.
+
   - [Ms2ex.Types.Quest.Metadata](Ms2ex.Types.Quest.Metadata.md): Structure of quest metadata documents projected into Redis.
 
   - [Ms2ex.Types.Quest.Metadata.Basic](Ms2ex.Types.Quest.Metadata.Basic.md): Basic quest information.
@@ -635,6 +661,7 @@ values, instead of hand-walking hex bytes with `PacketReader`.
   - [Ms2ex.Packets.Field](Ms2ex.Packets.Field.md)
   - [Ms2ex.Packets.FieldAddItem](Ms2ex.Packets.FieldAddItem.md)
   - [Ms2ex.Packets.FieldAddNpc](Ms2ex.Packets.FieldAddNpc.md)
+  - [Ms2ex.Packets.FieldAddPet](Ms2ex.Packets.FieldAddPet.md)
   - [Ms2ex.Packets.FieldAddUser](Ms2ex.Packets.FieldAddUser.md)
   - [Ms2ex.Packets.FieldEntrance](Ms2ex.Packets.FieldEntrance.md)
   - [Ms2ex.Packets.FieldPickupItem](Ms2ex.Packets.FieldPickupItem.md)
@@ -642,6 +669,7 @@ values, instead of hand-walking hex bytes with `PacketReader`.
   - [Ms2ex.Packets.FieldRemoveItem](Ms2ex.Packets.FieldRemoveItem.md)
   - [Ms2ex.Packets.FieldRemoveNpc](Ms2ex.Packets.FieldRemoveNpc.md)
   - [Ms2ex.Packets.FieldRemoveObject](Ms2ex.Packets.FieldRemoveObject.md)
+  - [Ms2ex.Packets.FieldRemovePet](Ms2ex.Packets.FieldRemovePet.md)
   - [Ms2ex.Packets.Fishing](Ms2ex.Packets.Fishing.md): Fishing frames: the water tiles a rod can reach, the bite timer, catches
 and the fish album.
 
@@ -707,6 +735,7 @@ player-design sections.
   - [Ms2ex.Packets.PacketWriter](Ms2ex.Packets.PacketWriter.md)
   - [Ms2ex.Packets.Party](Ms2ex.Packets.Party.md)
   - [Ms2ex.Packets.PartySearch](Ms2ex.Packets.PartySearch.md)
+  - [Ms2ex.Packets.PetInventory](Ms2ex.Packets.PetInventory.md)
   - [Ms2ex.Packets.PlayInstrument](Ms2ex.Packets.PlayInstrument.md)
   - [Ms2ex.Packets.PlaySystemSound](Ms2ex.Packets.PlaySystemSound.md)
   - [Ms2ex.Packets.PremiumClub](Ms2ex.Packets.PremiumClub.md)
@@ -720,6 +749,7 @@ player-design sections.
   - [Ms2ex.Packets.RequestLogin](Ms2ex.Packets.RequestLogin.md)
   - [Ms2ex.Packets.RequestVersion](Ms2ex.Packets.RequestVersion.md)
   - [Ms2ex.Packets.ResponseCube](Ms2ex.Packets.ResponseCube.md)
+  - [Ms2ex.Packets.ResponsePet](Ms2ex.Packets.ResponsePet.md)
   - [Ms2ex.Packets.ResponseRide](Ms2ex.Packets.ResponseRide.md)
   - [Ms2ex.Packets.ResponseTimeSync](Ms2ex.Packets.ResponseTimeSync.md)
   - [Ms2ex.Packets.Revival](Ms2ex.Packets.Revival.md)
@@ -751,6 +781,7 @@ stored mesos, slot expansion and errors.
 
   - [Ms2ex.Packets.StoryBook](Ms2ex.Packets.StoryBook.md)
   - [Ms2ex.Packets.SyncNumber](Ms2ex.Packets.SyncNumber.md)
+  - [Ms2ex.Packets.SyncPetTamingPoint](Ms2ex.Packets.SyncPetTamingPoint.md): Syncs a wild pet's taming points after a taming hit or decay tick.
   - [Ms2ex.Packets.Taxi](Ms2ex.Packets.Taxi.md)
   - [Ms2ex.Packets.TimeScale](Ms2ex.Packets.TimeScale.md)
   - [Ms2ex.Packets.Tombstone](Ms2ex.Packets.Tombstone.md)

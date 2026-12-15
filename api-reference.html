@@ -12,7 +12,7 @@
 
     <link rel="stylesheet" href="dist/html-elixir-NHQLCD6Y.css" />
 
-    <script defer src="dist/sidebar_items-33D5F6CA.js"></script>
+    <script defer src="dist/sidebar_items-80423184.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-Y2MUTVIN.js"></script>
 
@@ -1434,6 +1434,20 @@ close request stops it.</p></div>
 </div>
 <div class="summary-row">
   <div class="summary-signature">
+    <a href="Ms2ex.GameHandlers.RequestPet.html" translate="no">Ms2ex.<wbr />GameHandlers.<wbr />RequestPet</a>
+
+  </div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="Ms2ex.GameHandlers.RequestPetInventory.html" translate="no">Ms2ex.<wbr />GameHandlers.<wbr />RequestPetInventory</a>
+
+  </div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
     <a href="Ms2ex.GameHandlers.RequestQuit.html" translate="no">Ms2ex.<wbr />GameHandlers.<wbr />RequestQuit</a>
 
   </div>
@@ -1734,6 +1748,18 @@ runtime works with.</p></div>
 </div>
 <div class="summary-row">
   <div class="summary-signature">
+    <a href="Ms2ex.Managers.Character.Pet.html" translate="no">Ms2ex.<wbr />Managers.<wbr />Character.<wbr />Pet</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>The character's summoned pet: which item is out, its auto-behaviour
+config and its collection bookkeeping. The state rides the character
+struct as volatile runtime state (like <code class="inline">field_pid</code>) — the field process
+owns the spawned actor, this module owns the decision to have one.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
     <a href="Ms2ex.Managers.Character.Revival.html" translate="no">Ms2ex.<wbr />Managers.<wbr />Character.<wbr />Revival</a>
 
   </div>
@@ -1908,6 +1934,17 @@ mob without a move area (or without locomotion) stays at its post.</p></div>
 </div>
 <div class="summary-row">
   <div class="summary-signature">
+    <a href="Ms2ex.Managers.Field.Npc.Movement.html" translate="no">Ms2ex.<wbr />Managers.<wbr />Field.<wbr />Npc.<wbr />Movement</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>The pathed-walk engine shared by every field walker: mobs chasing a
+target, trips home, idle wander legs and summoned pets all advance
+along navmesh routes through here.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
     <a href="Ms2ex.Managers.Field.Npc.Patrol.html" translate="no">Ms2ex.<wbr />Managers.<wbr />Field.<wbr />Npc.<wbr />Patrol</a>
 
   </div>
@@ -1926,6 +1963,15 @@ seeds the scripted-carry follow-dummy that <code class="inline">Managers.Field.N
     <div class="summary-synopsis"><p>The Queenstown concert stage: one player (or their party) holds the stage
 at a time, announced to the field as the <code class="inline">music_concert</code> field property so
 clients light up the stage and show the performance timer.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="Ms2ex.Managers.Field.Pet.html" translate="no">Ms2ex.<wbr />Managers.<wbr />Field.<wbr />Pet</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>Summoned pets on the field: the control stream and the follow behavior.</p></div>
 
 </div>
 <div class="summary-row">
@@ -2438,6 +2484,13 @@ values, instead of hand-walking hex bytes with <code class="inline">PacketReader
 </div>
 <div class="summary-row">
   <div class="summary-signature">
+    <a href="Ms2ex.Packets.FieldAddPet.html" translate="no">Ms2ex.<wbr />Packets.<wbr />FieldAddPet</a>
+
+  </div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
     <a href="Ms2ex.Packets.FieldAddUser.html" translate="no">Ms2ex.<wbr />Packets.<wbr />FieldAddUser</a>
 
   </div>
@@ -2481,6 +2534,13 @@ values, instead of hand-walking hex bytes with <code class="inline">PacketReader
 <div class="summary-row">
   <div class="summary-signature">
     <a href="Ms2ex.Packets.FieldRemoveObject.html" translate="no">Ms2ex.<wbr />Packets.<wbr />FieldRemoveObject</a>
+
+  </div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="Ms2ex.Packets.FieldRemovePet.html" translate="no">Ms2ex.<wbr />Packets.<wbr />FieldRemovePet</a>
 
   </div>
 
@@ -2873,6 +2933,13 @@ player-design sections.</p></div>
 </div>
 <div class="summary-row">
   <div class="summary-signature">
+    <a href="Ms2ex.Packets.PetInventory.html" translate="no">Ms2ex.<wbr />Packets.<wbr />PetInventory</a>
+
+  </div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
     <a href="Ms2ex.Packets.PlayInstrument.html" translate="no">Ms2ex.<wbr />Packets.<wbr />PlayInstrument</a>
 
   </div>
@@ -2958,6 +3025,13 @@ player-design sections.</p></div>
 <div class="summary-row">
   <div class="summary-signature">
     <a href="Ms2ex.Packets.ResponseCube.html" translate="no">Ms2ex.<wbr />Packets.<wbr />ResponseCube</a>
+
+  </div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="Ms2ex.Packets.ResponsePet.html" translate="no">Ms2ex.<wbr />Packets.<wbr />ResponsePet</a>
 
   </div>
 
@@ -3151,6 +3225,15 @@ stored mesos, slot expansion and errors.</p></div>
     <a href="Ms2ex.Packets.SyncNumber.html" translate="no">Ms2ex.<wbr />Packets.<wbr />SyncNumber</a>
 
   </div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="Ms2ex.Packets.SyncPetTamingPoint.html" translate="no">Ms2ex.<wbr />Packets.<wbr />SyncPetTamingPoint</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>Syncs a wild pet's taming points after a taming hit or decay tick.</p></div>
 
 </div>
 <div class="summary-row">
@@ -3561,6 +3644,16 @@ of clipping into it.</p></div>
 </div>
 <div class="summary-row">
   <div class="summary-signature">
+    <a href="Ms2ex.Storage.Pets.html" translate="no">Ms2ex.<wbr />Storage.<wbr />Pets</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p><code class="inline">pet:&lt;item id&gt;</code> documents: the per-pet row — npc appearance, bag slots,
+taming ai presets, skill/effects, movement distances, animation timings.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
     <a href="Ms2ex.Storage.Quests.html" translate="no">Ms2ex.<wbr />Storage.<wbr />Quests</a>
 
   </div>
@@ -3778,6 +3871,16 @@ the reward box handed out for reaching it.</p></div>
 </div>
 <div class="summary-row">
   <div class="summary-signature">
+    <a href="Ms2ex.Storage.Tables.PetExp.html" translate="no">Ms2ex.<wbr />Storage.<wbr />Tables.<wbr />PetExp</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p><code class="inline">petexp.xml</code>: exp required per pet level, keyed by pet rarity
+(1 = normal .. 6 = artifact).</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
     <a href="Ms2ex.Storage.Tables.PremiumClub.html" translate="no">Ms2ex.<wbr />Storage.<wbr />Tables.<wbr />PremiumClub</a>
 
   </div>
@@ -3895,6 +3998,16 @@ plus ordered conditions carrying their transition target.</p></div>
 </div>
 <div class="summary-row">
   <div class="summary-signature">
+    <a href="Ms2ex.Types.FieldPet.html" translate="no">Ms2ex.<wbr />Types.<wbr />FieldPet</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>A summoned pet on the field: the field actor rendering a pet item.
+Wild pets (taming targets) carry a taming rank and no owner.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
     <a href="Ms2ex.Types.GuildBuff.html" translate="no">Ms2ex.<wbr />Types.<wbr />GuildBuff</a>
 
   </div>
@@ -3960,6 +4073,17 @@ plus ordered conditions carrying their transition target.</p></div>
 </div>
 <div class="summary-row">
   <div class="summary-signature">
+    <a href="Ms2ex.Types.ItemPet.html" translate="no">Ms2ex.<wbr />Types.<wbr />ItemPet</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>Per-item pet state: the identity and progression a pet item instance
+carries (<code class="inline">item.data.pet</code>). Items created before pet support (or freshly
+looted) read through <a href="#get/1"><code class="inline">get/1</code></a> into these defaults.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
     <a href="Ms2ex.Types.ItemStat.html" translate="no">Ms2ex.<wbr />Types.<wbr />ItemStat</a>
 
   </div>
@@ -3998,6 +4122,17 @@ plus ordered conditions carrying their transition target.</p></div>
     <a href="Ms2ex.Types.PartySearch.html" translate="no">Ms2ex.<wbr />Types.<wbr />PartySearch</a>
 
   </div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="Ms2ex.Types.PetConfig.html" translate="no">Ms2ex.<wbr />Types.<wbr />PetConfig</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>Per-pet auto-behaviour config the client edits while the pet is summoned:
+potion auto-use thresholds and the loot pickup filter. Held in the pet
+manager while summoned; defaults apply until the client sends updates.</p></div>
 
 </div>
 <div class="summary-row">

@@ -54,6 +54,8 @@
   object_id: term(),
   online?: term(),
   party_id: term(),
+  pet: term(),
+  pet_collection: term(),
   position: term(),
   premium_time: term(),
   prestige_exp: term(),

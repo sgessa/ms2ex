@@ -3,6 +3,8 @@
 
 # `add_mob_drop`
 
+# `add_pet_drop`
+
 # `create_item`
 
 # `despawn`
