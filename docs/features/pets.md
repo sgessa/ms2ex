@@ -3,8 +3,8 @@
 Status: partially implemented. Pet metadata, the pet exp table and the
 wild-pet spawn roll fields are ingested; pet items serialize their info
 block; the summon flow, the pet's item bag and wild pets & taming work.
-Still open: the gaps listed at the bottom (fusion/evolve, config
-persistence, auto-pickup/auto-potion, feeding, pet-skin override).
+Still open: the gaps listed at the bottom (fusion/evolve,
+auto-pickup/auto-potion, feeding, pet-skin override).
 
 ## What a pet is
 
@@ -166,8 +166,8 @@ Summon lifecycle:
    profile + configs.
 3. Despawn (un_summon, switch, logout, map change): broadcast
    `FIELD_REMOVE_PET` + proxy remove. The bag rows are database rows and
-   persist where they are; the in-memory config (potions, loot filter)
-   resets to defaults on the next summon.
+   persist where they are; the config (potions, loot filter) persists on
+   the pet item and reloads on the next summon.
 
 Pet bag: deposits remove from the player inventory and add to the pet bag
 (stacking where possible, error strings
@@ -253,7 +253,7 @@ docs). System behaviors the quest layer relies on:
    manager and registers directly). Collection unlocks persist on
    `characters.pet_collection` (pet id -> rarity, only rarity increases
    update it) and load at login. Config (potion thresholds, loot filter)
-   is held in memory only — no persistence yet.
+   persists on the pet item's data and reloads on summon.
 4. ~~Pet bag: pet inventory handlers + persistence~~ — done. Bag rows are
    inventory rows (`location: :pet`, `owner_item_id` = the pet item),
    with slot swaps handled in one transaction (source slot cleared first
@@ -306,8 +306,6 @@ docs). System behaviors the quest layer relies on:
 
 - Fusion, evolve, and evolve-points commands are read but unimplemented
   (no server behavior; fodder items are consumed by no logic).
-- Potion auto-use and loot-filter configs are in-memory only — they reset
-  on every summon until persistence lands.
 - The pet's auto-pickup of drops and auto-potion use are modeled only as
   synced config — no field logic consumes the loot config or potion
   thresholds yet.
