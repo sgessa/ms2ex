@@ -38,7 +38,7 @@ defmodule Ms2ex.Managers.Character.Pet do
         {:ok,
          %{
            character
-           | pet: %{item: item, pet: metadata, config: Types.PetConfig.new()}
+           | pet: %{item: item, pet: metadata, config: Types.PetConfig.get(item)}
          }}
       else
         _ -> {:error, :invalid_pet}
@@ -75,10 +75,18 @@ defmodule Ms2ex.Managers.Character.Pet do
     update_config(character, fn config -> %{config | loot_config: loot} end)
   end
 
+  # config edits persist on the pet item, so the config survives un-summon
+  # and reloads on the next summon
   defp update_config(character, update) do
     case summoned(character) do
-      nil -> character
-      pet -> %{character | pet: %{pet | config: update.(pet.config)}}
+      nil ->
+        character
+
+      pet ->
+        config = update.(pet.config)
+        item = Types.PetConfig.put(pet.item, config)
+        :ok = Managers.Inventory.update_item(item, %{data: item.data})
+        %{character | pet: %{pet | item: item, config: config}}
     end
   end
 
