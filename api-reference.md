@@ -507,8 +507,9 @@ looted) read through `get/1` into these defaults.
   - [Ms2ex.Types.Party](Ms2ex.Types.Party.md)
   - [Ms2ex.Types.PartySearch](Ms2ex.Types.PartySearch.md)
   - [Ms2ex.Types.PetConfig](Ms2ex.Types.PetConfig.md): Per-pet auto-behaviour config the client edits while the pet is summoned:
-potion auto-use thresholds and the loot pickup filter. Held in the pet
-manager while summoned; defaults apply until the client sends updates.
+potion auto-use thresholds and the loot pickup filter. Held on the
+character's pet state while summoned and persisted on the pet item's
+data (`data.pet_config`); defaults apply for items never configured.
 
   - [Ms2ex.Types.Quest.Metadata](Ms2ex.Types.Quest.Metadata.md): Structure of quest metadata documents projected into Redis.
 
