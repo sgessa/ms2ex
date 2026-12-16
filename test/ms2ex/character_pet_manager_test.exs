@@ -79,7 +79,7 @@ defmodule Ms2ex.CharacterPetManagerTest do
     item = pet_item(%{pet: %{name: "Miso"}})
     {:reply, {:ok, _character}, state} = summon(character, item)
 
-    Mimic.stub(Managers.Inventory, :update_item, fn item, %{data: data} ->
+    Mimic.stub(Managers.Inventory, :update_item, fn _item, %{data: data} ->
       send(self(), {:persisted_config, data})
       :ok
     end)
@@ -103,7 +103,7 @@ defmodule Ms2ex.CharacterPetManagerTest do
     item = pet_item(%{pet: %{name: "Miso"}})
     {:reply, {:ok, _character}, state} = summon(character, item)
 
-    Mimic.stub(Managers.Inventory, :update_item, fn item, %{data: data} ->
+    Mimic.stub(Managers.Inventory, :update_item, fn _item, %{data: data} ->
       send(self(), {:persisted_config, data})
       :ok
     end)
