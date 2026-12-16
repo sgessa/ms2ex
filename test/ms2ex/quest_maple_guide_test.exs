@@ -126,4 +126,52 @@ defmodule Ms2ex.QuestMapleGuideTest do
 
     refute_received {:change_field, _, _}
   end
+
+  # entry 1's quest heads a two-quest chapter: only the whole line having
+  # completed blocks the guide, so a player mid-line can travel back
+  @line_quest 90_000_640
+  @line_follow_up 90_000_641
+
+  defp stub_line do
+    stub_metadata(%{
+      "table:learningquest.xml" => %{table: %{entries: @guide_entries}},
+      "map:#{@guide_map_id}" => %{
+        portals: [
+          %{
+            id: 1,
+            position: @portal_position,
+            rotation: @portal_rotation
+          }
+        ]
+      },
+      "quest:#{@line_quest}" => %{basic: %{chapter_id: 7}},
+      "quest_chapter:7" => %{quest_ids: [@line_quest, @line_follow_up]}
+    })
+  end
+
+  test "a guide whose quest line is only partly completed still moves the character", %{
+    state: state
+  } do
+    stub_line()
+    state = put_in(state, [:character_quests, @line_quest], %{state: :completed})
+
+    assert {:reply, :ok, _state} =
+             Managers.Quest.handle_call({:maple_guide, 1}, {self(), make_ref()}, state)
+
+    assert_received {:change_field, @guide_map_id, :default_spawn}
+  end
+
+  test "a guide whose whole quest line is completed is not moved", %{state: state} do
+    stub_line()
+
+    state =
+      state
+      |> put_in([:character_quests, @line_quest], %{state: :completed})
+      |> put_in([:character_quests, @line_follow_up], %{state: :completed})
+
+    assert {:reply, :ok, ^state} =
+             Managers.Quest.handle_call({:maple_guide, 1}, {self(), make_ref()}, state)
+
+    refute_received {:change_field, _, _}
+  end
 end
